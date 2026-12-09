@@ -20,7 +20,7 @@ Status: todo | wip | done. Update the row when a stage finishes (one-line edit).
 | vericlaim/contract/clauses.py, retriever.py | B | done | split contract by clause, BM25 | — |
 | vericlaim/contract/citations.py | B | done | validate ev-* and C-* citations | models, clauses |
 | vericlaim/reasoning/consistency.py | B | done | deterministic contradiction checks | models, config |
-| vericlaim/reasoning/fraud.py | B | todo | weighted signals, noisy-OR score | models, config |
+| vericlaim/reasoning/fraud.py | B | done | weighted signals, noisy-OR score | models, config, consistency |
 | vericlaim/reasoning/coverage_rules.py, arbiter.py | B | todo | ordered rules -> Decision; decide(store, clauses) | all reasoning |
 | vericlaim/reasoning/letter.py | B | todo | French letter draft | Decision |
 | eval/perturb.py, run_eval.py, metrics.py | B | todo | perturbation set, metrics -> results/eval-report.json | orchestrator |
