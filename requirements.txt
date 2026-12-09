@@ -1,0 +1,5 @@
+pydantic>=2.6
+jsonschema>=4.21
+pytest>=8
+# added later by milestone:
+# fastapi uvicorn pymupdf pytesseract rank_bm25 litellm ultralytics cairosvg streamlit

@@ -1,0 +1,108 @@
+{
+  "claim_id": "CLM-SYN-002",
+  "domain": "auto",
+  "evidences": [
+    {
+      "evidence_id": "ev-form-incident-date",
+      "source_type": "form",
+      "source_ref": "claims.json#/1/incident/date",
+      "claim": "La date du sinistre declaree est le 2026-11-20.",
+      "confidence": 1.0,
+      "attributes": {
+        "incident_date": "2026-11-20"
+      }
+    },
+    {
+      "evidence_id": "ev-form-incident-type",
+      "source_type": "form",
+      "source_ref": "claims.json#/1/incident/type",
+      "claim": "Le type de sinistre declare est collision.",
+      "confidence": 1.0,
+      "attributes": {
+        "incident_type": "collision"
+      }
+    },
+    {
+      "evidence_id": "ev-form-declared-amount",
+      "source_type": "form",
+      "source_ref": "claims.json#/1/estimated_amount_eur",
+      "claim": "Le montant declare est 4200 EUR.",
+      "confidence": 1.0,
+      "attributes": {
+        "amount_eur": 4200
+      }
+    },
+    {
+      "evidence_id": "ev-form-description",
+      "source_type": "form",
+      "source_ref": "claims.json#/1/incident/description",
+      "claim": "Description declaree : Front impact at low speed.",
+      "confidence": 1.0,
+      "attributes": {
+        "text": "Front impact at low speed.",
+        "zone": "avant",
+        "severity": "minor"
+      }
+    },
+    {
+      "evidence_id": "ev-policy-coverage",
+      "source_type": "contract",
+      "source_ref": "policies.json#/1/coverage",
+      "claim": "La police POL-SYN-AUTO-002 couvre : collision_damage, theft, glass.",
+      "confidence": 1.0,
+      "attributes": {
+        "coverage": [
+          "collision_damage",
+          "theft",
+          "glass"
+        ],
+        "product": "auto-premium"
+      }
+    },
+    {
+      "evidence_id": "ev-policy-period",
+      "source_type": "contract",
+      "source_ref": "policies.json#/1/effective_from",
+      "claim": "La police est valide du 2026-01-01 au 2026-12-31.",
+      "confidence": 1.0,
+      "attributes": {
+        "effective_from": "2026-01-01",
+        "effective_to": "2026-12-31"
+      }
+    },
+    {
+      "evidence_id": "ev-policy-deductible",
+      "source_type": "contract",
+      "source_ref": "policies.json#/1/deductible_eur",
+      "claim": "La franchise est de 500 EUR.",
+      "confidence": 1.0,
+      "attributes": {
+        "deductible_eur": 500
+      }
+    },
+    {
+      "evidence_id": "ev-image-damage-front-bumper",
+      "source_type": "image",
+      "source_ref": "damage-front-bumper.svg#front-bumper",
+      "claim": "La vue avant ne montre pas de dommage notable sur le pare-chocs.",
+      "confidence": 0.86,
+      "attributes": {
+        "damage_detected": false,
+        "zone": "avant",
+        "severity": "none",
+        "backend": "manual"
+      }
+    }
+  ],
+  "fraud": {
+    "score": 0.0,
+    "signals": []
+  },
+  "consistency": {
+    "status": "ambiguous",
+    "issues": [
+      "missing: repair estimate (C-03)",
+      "declared front impact but ev-image-damage-front-bumper shows no damage"
+    ]
+  }
+}

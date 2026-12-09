@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pytest:*)",
+      "Bash(python -m pytest:*)",
+      "Bash(python tools/:*)",
+      "Bash(python -m vericlaim.orchestrator:*)",
+      "Bash(python -m eval.run_eval:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./data/vehide/**)",
+      "Read(./models/**)",
+      "Read(./**/*.ipynb)",
+      "Read(./*.docx)"
+    ]
+  },
+  "includeCoAuthoredBy": false
+}

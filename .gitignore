@@ -1,0 +1,7 @@
+.env
+__pycache__/
+.pytest_cache/
+models/*.pt
+data/vehide/*
+!data/vehide/README.md
+.venv/
