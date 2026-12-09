@@ -22,7 +22,7 @@ Status: todo | wip | done. Update the row when a stage finishes (one-line edit).
 | vericlaim/reasoning/consistency.py | B | done | deterministic contradiction checks | models, config |
 | vericlaim/reasoning/fraud.py | B | done | weighted signals, noisy-OR score | models, config, consistency |
 | vericlaim/reasoning/coverage_rules.py, arbiter.py | B | done | ordered rules -> Decision; decide(store, clauses) | all reasoning |
-| vericlaim/reasoning/letter.py | B | todo | French letter draft | Decision |
+| vericlaim/reasoning/letter.py | B | done | French letter draft | Decision, clauses |
 | eval/perturb.py, run_eval.py, metrics.py | B | todo | perturbation set, metrics -> results/eval-report.json | orchestrator |
 
 ## Read-only reference data (open one entry, not whole files, when possible)
