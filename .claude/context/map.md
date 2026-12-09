@@ -18,7 +18,7 @@ Status: todo | wip | done. Update the row when a stage finishes (one-line edit).
 | api/main.py | A | todo | FastAPI POST /claims/process, GET /claims/{id}, /health | orchestrator |
 | app/streamlit_app.py | A | todo | demo UI + break-it toggle | orchestrator / results JSON |
 | vericlaim/contract/clauses.py, retriever.py | B | done | split contract by clause, BM25 | — |
-| vericlaim/contract/citations.py | B | todo | validate ev-* and C-* citations | models, clauses |
+| vericlaim/contract/citations.py | B | done | validate ev-* and C-* citations | models, clauses |
 | vericlaim/reasoning/consistency.py | B | todo | deterministic contradiction checks | models |
 | vericlaim/reasoning/fraud.py | B | todo | weighted signals, noisy-OR score | models, config |
 | vericlaim/reasoning/coverage_rules.py, arbiter.py | B | todo | ordered rules -> Decision; decide(store, clauses) | all reasoning |
