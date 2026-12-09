@@ -9,9 +9,9 @@ Status: todo | wip | done. Update the row when a stage finishes (one-line edit).
 | tests/fixtures/evidence/CLM-SYN-00{1..4}.json | shared | done | golden EvidenceStores (Dev A target, Dev B input) | tools/build_fixtures.py |
 | tests/test_contract.py | shared | done | schema + model tests | — |
 | vericlaim/llm.py | B | todo | LiteLLM wrapper: json mode, pydantic validate, 1 retry, token log, disabled if LLM_MODEL empty | config |
-| vericlaim/ingestion/loader.py, validate.py | A | todo | load claim + policy, validate, classify attachments | models |
-| vericlaim/agents/form_agent.py | A | todo | ev-form-*, ev-policy-* | models |
-| vericlaim/agents/document_agent.py | A | todo | PDF/txt -> ev-pdf-estimate-* | models, llm |
+| vericlaim/ingestion/loader.py, validate.py | A | done | load claim + policy, validate, classify attachments | models |
+| vericlaim/agents/form_agent.py | A | done | ev-form-*, ev-policy-* | models |
+| vericlaim/agents/document_agent.py | A | done | PDF/txt -> ev-pdf-estimate-* | models, llm |
 | vericlaim/agents/image_agent.py | A | todo | YOLO / VLM / svg-meta -> ev-image-<stem> | models |
 | vericlaim/store.py | A | todo | assemble + jsonschema-validate EvidenceStore | models |
 | vericlaim/orchestrator.py | A | todo | fixed steps, asyncio agents, error states, timings, calls decide() | all agents, arbiter |

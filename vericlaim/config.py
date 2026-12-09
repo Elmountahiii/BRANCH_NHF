@@ -19,6 +19,12 @@ AMOUNT_MISMATCH_RATIO = 0.20    # declared vs estimate gap that counts as a mism
 EARLY_IN_POLICY_DAYS = 30
 LATE_DECLARATION_DAYS = 15
 
+# Document extraction
+OCR_MIN_PAGE_CHARS = 20          # PDF page with less text than this -> OCR
+OCR_CONFIDENCE = 0.8             # confidence cap for fields read through OCR
+OCR_LANG = os.getenv("OCR_LANG", "eng")
+LLM_EXTRACTION_CONFIDENCE = 0.6  # LLM-recovered fields stay below LOW_CONFIDENCE_THRESHOLD -> human review
+
 # LLM (local by default, via LiteLLM + Ollama). Empty LLM_MODEL disables LLM calls.
 LLM_MODEL = os.getenv("LLM_MODEL", "")
 LLM_API_BASE = os.getenv("LLM_API_BASE", "http://localhost:11434")
