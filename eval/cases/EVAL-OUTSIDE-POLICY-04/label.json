@@ -1,0 +1,11 @@
+{
+  "base_claim_id": "CLM-SYN-001",
+  "scenario": "outside_policy",
+  "coverage_decision": "not_covered",
+  "route": "automatic",
+  "required_citations": [
+    "C-01"
+  ],
+  "fraud_label": false,
+  "expected_error_states": []
+}

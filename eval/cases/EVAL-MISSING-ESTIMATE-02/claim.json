@@ -1,0 +1,26 @@
+{
+  "claim_id": "EVAL-MISSING-ESTIMATE-02",
+  "policy_id": "POL-SYN-AUTO-001",
+  "incident": {
+    "date": "2026-11-19",
+    "type": "collision",
+    "description": "Lateral impact while parking."
+  },
+  "estimated_amount_eur": 2021,
+  "attachments": [
+    "damage-left-side.svg"
+  ],
+  "reported_by": "policyholder",
+  "policy": {
+    "policy_id": "POL-SYN-AUTO-001",
+    "product": "auto-premium",
+    "effective_from": "2026-01-01",
+    "effective_to": "2026-12-31",
+    "coverage": [
+      "collision_damage",
+      "theft",
+      "glass"
+    ],
+    "deductible_eur": 300
+  }
+}

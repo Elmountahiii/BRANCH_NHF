@@ -1,0 +1,11 @@
+{
+  "base_claim_id": "CLM-SYN-001",
+  "scenario": "unknown_policy",
+  "coverage_decision": "undetermined",
+  "route": "human_review",
+  "required_citations": [],
+  "fraud_label": false,
+  "expected_error_states": [
+    "invalid_input"
+  ]
+}

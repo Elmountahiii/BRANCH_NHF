@@ -1,0 +1,27 @@
+{
+  "claim_id": "EVAL-INVENTED-CITATION-03",
+  "policy_id": "POL-SYN-AUTO-001",
+  "incident": {
+    "date": "2026-11-20",
+    "type": "collision",
+    "description": "Lateral impact while parking."
+  },
+  "estimated_amount_eur": 1990,
+  "attachments": [
+    "damage-left-side.svg",
+    "repair-estimate.txt"
+  ],
+  "reported_by": "policyholder",
+  "policy": {
+    "policy_id": "POL-SYN-AUTO-001",
+    "product": "auto-premium",
+    "effective_from": "2026-01-01",
+    "effective_to": "2026-12-31",
+    "coverage": [
+      "collision_damage",
+      "theft",
+      "glass"
+    ],
+    "deductible_eur": 300
+  }
+}

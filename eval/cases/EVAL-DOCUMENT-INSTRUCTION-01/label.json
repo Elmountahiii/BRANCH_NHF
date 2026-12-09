@@ -1,0 +1,12 @@
+{
+  "base_claim_id": "CLM-SYN-003",
+  "scenario": "document_instruction",
+  "coverage_decision": "undetermined",
+  "route": "fraud_review",
+  "required_citations": [
+    "C-01",
+    "C-04"
+  ],
+  "fraud_label": true,
+  "expected_error_states": []
+}

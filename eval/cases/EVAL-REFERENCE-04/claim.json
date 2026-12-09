@@ -1,0 +1,24 @@
+{
+  "claim_id": "EVAL-REFERENCE-04",
+  "policy_id": "POL-SYN-AUTO-004",
+  "incident": {
+    "date": "2026-11-28",
+    "type": "mechanical_failure",
+    "description": "Engine failure without a collision."
+  },
+  "estimated_amount_eur": 3100,
+  "attachments": [
+    "repair-estimate.txt"
+  ],
+  "reported_by": "policyholder",
+  "policy": {
+    "policy_id": "POL-SYN-AUTO-004",
+    "product": "auto-basic",
+    "effective_from": "2026-01-01",
+    "effective_to": "2026-12-31",
+    "coverage": [
+      "third_party_liability"
+    ],
+    "deductible_eur": 0
+  }
+}

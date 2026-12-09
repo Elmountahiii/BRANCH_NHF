@@ -1,0 +1,15 @@
+{
+  "claim_id": "EVAL-UNKNOWN-POLICY-03",
+  "policy_id": "UNKNOWN-EVAL-UNKNOWN-POLICY-03",
+  "incident": {
+    "date": "2026-11-20",
+    "type": "collision",
+    "description": "Lateral impact while parking."
+  },
+  "estimated_amount_eur": 1983,
+  "attachments": [
+    "damage-left-side.svg",
+    "repair-estimate.txt"
+  ],
+  "reported_by": "policyholder"
+}
