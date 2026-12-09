@@ -8,7 +8,7 @@ Status: todo | wip | done. Update the row when a stage finishes (one-line edit).
 | vericlaim/config.py | shared | done | paths + thresholds + LLM env | — |
 | tests/fixtures/evidence/CLM-SYN-00{1..4}.json | shared | done | golden EvidenceStores (Dev A target, Dev B input) | tools/build_fixtures.py |
 | tests/test_contract.py | shared | done | schema + model tests | — |
-| vericlaim/llm.py | B | todo | LiteLLM wrapper: json mode, pydantic validate, 1 retry, token log, disabled if LLM_MODEL empty | config |
+| vericlaim/llm.py | B | done | LiteLLM wrapper: json mode, pydantic validate, 1 retry, token log, disabled if LLM_MODEL empty | config |
 | vericlaim/ingestion/loader.py, validate.py | A | done | load claim + policy, validate, classify attachments | models |
 | vericlaim/agents/form_agent.py | A | done | ev-form-*, ev-policy-* | models |
 | vericlaim/agents/document_agent.py | A | done | PDF/txt -> ev-pdf-estimate-* | models, llm |
@@ -17,7 +17,7 @@ Status: todo | wip | done. Update the row when a stage finishes (one-line edit).
 | vericlaim/orchestrator.py | A | todo | fixed steps, asyncio agents, error states, timings, calls decide() | all agents, arbiter |
 | api/main.py | A | todo | FastAPI POST /claims/process, GET /claims/{id}, /health | orchestrator |
 | app/streamlit_app.py | A | todo | demo UI + break-it toggle | orchestrator / results JSON |
-| vericlaim/contract/clauses.py, retriever.py | B | todo | split contract by clause, BM25 | — |
+| vericlaim/contract/clauses.py, retriever.py | B | done | split contract by clause, BM25 | — |
 | vericlaim/contract/citations.py | B | todo | validate ev-* and C-* citations | models, clauses |
 | vericlaim/reasoning/consistency.py | B | todo | deterministic contradiction checks | models |
 | vericlaim/reasoning/fraud.py | B | todo | weighted signals, noisy-OR score | models, config |
