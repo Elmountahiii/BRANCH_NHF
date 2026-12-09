@@ -1,0 +1,1351 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "VeriClaim",
+    "description": "PROVISIONAL (from spec-api.md). Overwrite with tools/export_openapi.py.",
+    "version": "0.1.0-provisional"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "<Lambda>",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/claims": {
+      "get": {
+        "summary": "List Claims",
+        "operationId": "listClaims",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "processed",
+                    "in_review",
+                    "closed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "route",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Route"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Route"
+            }
+          },
+          {
+            "name": "risk",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "unknown"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Risk"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "waiting",
+                    "created",
+                    "score"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClaimSummary"
+                  },
+                  "title": "Response Listclaims"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Claim",
+        "operationId": "createClaim",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_createClaim"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/claims/seed": {
+      "post": {
+        "summary": "<Lambda>",
+        "operationId": "seedClaims",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ClaimSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Seedclaims"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/claims/{id}": {
+      "get": {
+        "summary": "Get Claim",
+        "operationId": "getClaim",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/claims/{id}/reprocess": {
+      "post": {
+        "summary": "Reprocess",
+        "operationId": "reprocessClaim",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "drop",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "estimate",
+                    "image"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Drop"
+            }
+          },
+          {
+            "name": "llm",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "off",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Llm"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/claims/{id}/review": {
+      "post": {
+        "summary": "Review",
+        "operationId": "reviewClaim",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditEvent"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/claims/{id}/audit": {
+      "get": {
+        "summary": "Get Claim",
+        "operationId": "getAudit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEvent"
+                  },
+                  "title": "Response Getaudit"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clauses": {
+      "get": {
+        "summary": "<Lambda>",
+        "operationId": "listClauses",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Clause"
+                  },
+                  "type": "array",
+                  "title": "Response Listclauses"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/metrics": {
+      "get": {
+        "summary": "<Lambda>",
+        "operationId": "getMetrics",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metrics"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Attachment": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "estimate",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "url"
+        ],
+        "title": "Attachment"
+      },
+      "AuditEvent": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "claim_id": {
+            "type": "string",
+            "title": "Claim Id"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "processed",
+              "reprocessed",
+              "confirmed",
+              "overridden",
+              "documents_requested"
+            ],
+            "title": "Type"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "claim_id",
+          "at",
+          "actor",
+          "type",
+          "payload"
+        ],
+        "title": "AuditEvent"
+      },
+      "Body_createClaim": {
+        "properties": {
+          "claim": {
+            "type": "string",
+            "title": "Claim"
+          },
+          "files": {
+            "items": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "claim"
+        ],
+        "title": "Body_createClaim"
+      },
+      "Claim": {
+        "properties": {
+          "claim_id": {
+            "type": "string",
+            "title": "Claim Id"
+          },
+          "policy_id": {
+            "type": "string",
+            "title": "Policy Id"
+          },
+          "incident": {
+            "$ref": "#/components/schemas/Incident"
+          },
+          "estimated_amount_eur": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Estimated Amount Eur"
+          },
+          "attachments": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Attachments",
+            "default": []
+          },
+          "reported_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "claim_id",
+          "policy_id",
+          "incident",
+          "estimated_amount_eur"
+        ],
+        "title": "Claim"
+      },
+      "ClaimDetail": {
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/ClaimSummary"
+          },
+          "claim": {
+            "$ref": "#/components/schemas/Claim"
+          },
+          "store": {
+            "$ref": "#/components/schemas/EvidenceStore"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/DecisionOutput"
+          },
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/Attachment"
+            },
+            "type": "array",
+            "title": "Attachments"
+          },
+          "audit": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEvent"
+            },
+            "type": "array",
+            "title": "Audit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "claim",
+          "store",
+          "decision",
+          "attachments",
+          "audit"
+        ],
+        "title": "ClaimDetail"
+      },
+      "ClaimSummary": {
+        "properties": {
+          "claim_id": {
+            "type": "string",
+            "title": "Claim Id"
+          },
+          "policy_id": {
+            "type": "string",
+            "title": "Policy Id"
+          },
+          "incident_type": {
+            "type": "string",
+            "title": "Incident Type"
+          },
+          "incident_date": {
+            "type": "string",
+            "title": "Incident Date"
+          },
+          "declared_amount_eur": {
+            "type": "number",
+            "title": "Declared Amount Eur"
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "COVERED",
+              "NOT_COVERED",
+              "HUMAN_REVIEW"
+            ],
+            "title": "Label"
+          },
+          "route": {
+            "$ref": "#/components/schemas/Route"
+          },
+          "coverage_decision": {
+            "$ref": "#/components/schemas/CoverageDecision"
+          },
+          "fraud_risk": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "unknown"
+            ],
+            "title": "Fraud Risk"
+          },
+          "fraud_score": {
+            "type": "number",
+            "title": "Fraud Score"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "processed",
+              "in_review",
+              "closed"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "waiting_since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Since"
+          }
+        },
+        "type": "object",
+        "required": [
+          "claim_id",
+          "policy_id",
+          "incident_type",
+          "incident_date",
+          "declared_amount_eur",
+          "label",
+          "route",
+          "coverage_decision",
+          "fraud_risk",
+          "fraud_score",
+          "status",
+          "created_at",
+          "waiting_since"
+        ],
+        "title": "ClaimSummary"
+      },
+      "Clause": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "text"
+        ],
+        "title": "Clause"
+      },
+      "ConsistencyBlock": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "consistent",
+              "ambiguous",
+              "inconsistent"
+            ],
+            "title": "Status"
+          },
+          "issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Issues",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "ConsistencyBlock"
+      },
+      "CoverageDecision": {
+        "type": "string",
+        "enum": [
+          "covered",
+          "not_covered",
+          "undetermined"
+        ],
+        "title": "CoverageDecision"
+      },
+      "DecisionOutput": {
+        "properties": {
+          "claim_id": {
+            "type": "string",
+            "title": "Claim Id"
+          },
+          "coverage_decision": {
+            "$ref": "#/components/schemas/CoverageDecision"
+          },
+          "route": {
+            "$ref": "#/components/schemas/Route"
+          },
+          "fraud_score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Fraud Score"
+          },
+          "fraud_risk": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "unknown"
+            ],
+            "title": "Fraud Risk"
+          },
+          "fraud_signals": {
+            "items": {
+              "$ref": "#/components/schemas/FraudSignal"
+            },
+            "type": "array",
+            "title": "Fraud Signals",
+            "default": []
+          },
+          "eligible_amount_eur": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eligible Amount Eur"
+          },
+          "citations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Citations",
+            "default": []
+          },
+          "missing_evidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Evidence",
+            "default": []
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          },
+          "error_states": {
+            "items": {
+              "$ref": "#/components/schemas/ErrorState"
+            },
+            "type": "array",
+            "title": "Error States",
+            "default": []
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation",
+            "default": ""
+          },
+          "letter_draft": {
+            "type": "string",
+            "title": "Letter Draft",
+            "default": ""
+          },
+          "trace": {
+            "$ref": "#/components/schemas/Trace",
+            "default": {
+              "timings_ms": {},
+              "llm_calls": 0,
+              "tokens": 0,
+              "est_cost_eur": 0.0
+            }
+          },
+          "needs_human_review": {
+            "type": "boolean",
+            "title": "Needs Human Review"
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "COVERED",
+              "NOT_COVERED",
+              "HUMAN_REVIEW"
+            ],
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "claim_id",
+          "confidence",
+          "coverage_decision",
+          "fraud_risk",
+          "fraud_score",
+          "label",
+          "needs_human_review",
+          "route"
+        ],
+        "title": "DecisionOutput"
+      },
+      "ErrorState": {
+        "type": "string",
+        "enum": [
+          "invalid_input",
+          "low_quality",
+          "extraction_failed",
+          "citation_invalid",
+          "needs_human_review"
+        ],
+        "title": "ErrorState"
+      },
+      "Evidence": {
+        "properties": {
+          "evidence_id": {
+            "type": "string",
+            "pattern": "^ev-[a-z0-9-]+$",
+            "title": "Evidence Id"
+          },
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "form",
+              "image",
+              "pdf",
+              "audio",
+              "contract"
+            ],
+            "title": "Source Type"
+          },
+          "source_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Ref"
+          },
+          "claim": {
+            "type": "string",
+            "title": "Claim"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          },
+          "attributes": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Attributes",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "evidence_id",
+          "source_type",
+          "claim",
+          "confidence"
+        ],
+        "title": "Evidence"
+      },
+      "EvidenceStore": {
+        "properties": {
+          "claim_id": {
+            "type": "string",
+            "title": "Claim Id"
+          },
+          "domain": {
+            "type": "string",
+            "const": "auto",
+            "title": "Domain",
+            "default": "auto"
+          },
+          "evidences": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidences"
+          },
+          "fraud": {
+            "$ref": "#/components/schemas/FraudBlock",
+            "default": {
+              "score": 0.0,
+              "signals": []
+            }
+          },
+          "consistency": {
+            "$ref": "#/components/schemas/ConsistencyBlock",
+            "default": {
+              "status": "consistent",
+              "issues": []
+            }
+          }
+        },
+        "type": "object",
+        "required": [
+          "claim_id",
+          "evidences"
+        ],
+        "title": "EvidenceStore"
+      },
+      "FraudBlock": {
+        "properties": {
+          "score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Score"
+          },
+          "signals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Signals",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "score"
+        ],
+        "title": "FraudBlock"
+      },
+      "FraudSignal": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "weight": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Weight"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence Ids"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "weight",
+          "evidence_ids",
+          "text"
+        ],
+        "title": "FraudSignal"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "llm_enabled": {
+            "type": "boolean",
+            "title": "Llm Enabled"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "llm_enabled",
+          "version"
+        ],
+        "title": "Health"
+      },
+      "Incident": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "type",
+          "description"
+        ],
+        "title": "Incident"
+      },
+      "LiveMetrics": {
+        "properties": {
+          "counts_by_label": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts By Label"
+          },
+          "counts_by_route": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts By Route"
+          },
+          "automation_rate": {
+            "type": "number",
+            "title": "Automation Rate"
+          },
+          "review_rate": {
+            "type": "number",
+            "title": "Review Rate"
+          },
+          "avg_processing_ms": {
+            "type": "number",
+            "title": "Avg Processing Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "counts_by_label",
+          "counts_by_route",
+          "automation_rate",
+          "review_rate",
+          "avg_processing_ms"
+        ],
+        "title": "LiveMetrics"
+      },
+      "Metrics": {
+        "properties": {
+          "live": {
+            "$ref": "#/components/schemas/LiveMetrics"
+          },
+          "eval": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eval"
+          }
+        },
+        "type": "object",
+        "required": [
+          "live",
+          "eval"
+        ],
+        "title": "Metrics"
+      },
+      "ReviewAction": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "confirm",
+              "override",
+              "request_documents"
+            ],
+            "title": "Action"
+          },
+          "final_decision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "covered",
+                  "not_covered"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Decision"
+          },
+          "eligible_amount_eur": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eligible Amount Eur"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "reviewer": {
+            "type": "string",
+            "title": "Reviewer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "reviewer"
+        ],
+        "title": "ReviewAction"
+      },
+      "Route": {
+        "type": "string",
+        "enum": [
+          "automatic",
+          "human_review",
+          "fraud_review"
+        ],
+        "title": "Route"
+      },
+      "Trace": {
+        "properties": {
+          "timings_ms": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Timings Ms",
+            "default": {}
+          },
+          "llm_calls": {
+            "type": "integer",
+            "title": "Llm Calls",
+            "default": 0
+          },
+          "tokens": {
+            "type": "integer",
+            "title": "Tokens",
+            "default": 0
+          },
+          "est_cost_eur": {
+            "type": "number",
+            "title": "Est Cost Eur",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "title": "Trace"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

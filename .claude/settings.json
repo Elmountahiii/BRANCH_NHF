@@ -7,14 +7,21 @@
       "Bash(python -m vericlaim.orchestrator:*)",
       "Bash(python -m eval.run_eval:*)",
       "Bash(git status)",
-      "Bash(git diff:*)"
+      "Bash(git diff:*)",
+      "Bash(npm run typecheck)",
+      "Bash(npm run build)",
+      "Bash(npm run gen:api)",
+      "Bash(npm run lint)"
     ],
     "deny": [
       "Read(./.env)",
       "Read(./data/vehide/**)",
       "Read(./models/**)",
       "Read(./**/*.ipynb)",
-      "Read(./*.docx)"
+      "Read(./*.docx)",
+      "Read(./frontend/node_modules/**)",
+      "Read(./frontend/dist/**)",
+      "Read(./storage/**)"
     ]
   },
   "includeCoAuthoredBy": false

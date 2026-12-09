@@ -25,6 +25,20 @@ OCR_CONFIDENCE = 0.8             # confidence cap for fields read through OCR
 OCR_LANG = os.getenv("OCR_LANG", "eng")
 LLM_EXTRACTION_CONFIDENCE = 0.6  # LLM-recovered fields stay below LOW_CONFIDENCE_THRESHOLD -> human review
 
+# Orchestrator
+AGENT_TIMEOUT_S = float(os.getenv("AGENT_TIMEOUT_S", "60"))  # per agent; timeout -> extraction_failed
+
+# Image extraction
+IMAGE_YOLO_WEIGHTS = Path(os.getenv("IMAGE_YOLO_WEIGHTS", str(MODELS_DIR / "best.pt")))
+IMAGE_SEVERITY_MINOR_MAX = 0.02     # total mask area ratio below -> minor
+IMAGE_SEVERITY_MODERATE_MAX = 0.08  # below -> moderate, else severe
+IMAGE_MIN_SIDE_PX = 64              # smaller raster -> low_quality
+IMAGE_BLUR_MIN = 15.0               # Laplacian variance below -> low_quality (rasters only)
+IMAGE_NO_DAMAGE_CONFIDENCE = 0.7    # YOLO found nothing: absence is weaker evidence
+SVG_META_CONFIDENCE = 0.6           # <title>/<desc> reading, below LOW_CONFIDENCE_THRESHOLD -> human review
+VLM_MODEL = os.getenv("VLM_MODEL", "")  # e.g. ollama/llava:7b ; empty = no vision LLM
+VLM_CONFIDENCE = 0.75
+
 # LLM (local by default, via LiteLLM + Ollama). Empty LLM_MODEL disables LLM calls.
 LLM_MODEL = os.getenv("LLM_MODEL", "")
 LLM_API_BASE = os.getenv("LLM_API_BASE", "http://localhost:11434")

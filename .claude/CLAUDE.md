@@ -1,7 +1,7 @@
 # VeriClaim — HackShield E2 (auto insurance claim triage)
 
 Pipeline: claim files -> validation -> form/document/image agents -> EvidenceStore -> clauses + consistency + fraud -> blind arbiter (ordered rules) -> Decision JSON + letter.
-Two devs. Dev A = evidence side (input -> EvidenceStore). Dev B = decision side (EvidenceStore -> Decision). Boundary = `vericlaim/models.py` + `tests/fixtures/evidence/*.json`.
+Two devs. Dev A = evidence side (input -> EvidenceStore) + React frontend (`frontend/`). Dev B = decision side (EvidenceStore -> Decision) + FastAPI/DB (`api/`). Boundary = `vericlaim/models.py` + `tests/fixtures/evidence/*.json`.
 
 ## Token rules (follow strictly)
 - Read ONLY the files the current command lists. Start from `.claude/context/map.md` when unsure; never explore the repo with broad searches.
@@ -25,5 +25,6 @@ Two devs. Dev A = evidence side (input -> EvidenceStore). Dev B = decision side 
 - Commit messages: no `Co-Authored-By` lines and no Claude session trailers. The developer is the only author.
 
 ## Commands
-Stage prompts: `/a1-ingestion` .. `/a6-api-ui` (Dev A), `/b1-clauses` .. `/b7-eval` (Dev B).
+Stage prompts: `/a1-ingestion` .. `/a5-orchestrator` + `/f1-react-setup` .. `/f6-analytics` (Dev A), `/b1-clauses` .. `/b8-api-db` (Dev B).
+Frontend reads only `.claude/context/ui.md` + `spec-api.md` + generated `schema.d.ts`; never reads Python files.
 Shared: `/status`, `/fix-test`, `/integrate`, `/report-section`.

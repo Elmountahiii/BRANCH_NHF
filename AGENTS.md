@@ -1,6 +1,6 @@
 # VeriClaim
 
-VeriClaim is a HackShield prototype for traceable auto insurance claim triage. Dev A owns intake, evidence extraction, pipeline orchestration, and the FastAPI and Streamlit demo. Dev B owns clause retrieval, citation validation, consistency checks, fraud scoring, coverage decisions, letters, and evaluation. The developer using Codex owns Dev B. Their teammate owns Dev A.
+VeriClaim is a HackShield prototype for traceable auto insurance claim triage. Dev A owns intake, evidence extraction, pipeline orchestration, and the React frontend (`frontend/`). Dev B owns clause retrieval, citation validation, consistency checks, fraud scoring, coverage decisions, letters, and evaluation. The developer using Codex owns Dev B. Their teammate owns Dev A.
 
 ## Where to start
 
