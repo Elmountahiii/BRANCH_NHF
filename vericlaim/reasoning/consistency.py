@@ -6,12 +6,14 @@ from decimal import Decimal
 
 from vericlaim import config
 from vericlaim.models import IMAGE_EVIDENCE_PREFIX, ConsistencyBlock, Evidence, EvidenceStore
+from vericlaim.reasoning.sides import sides_conflict
 
 _DESCRIPTION = "ev-form-description"
 _ESTIMATE_AMOUNT = "ev-pdf-estimate-amount"
 _ZONE = re.compile(r"(avant|arri[eè]re|lat[eé]ral|moteur)(?: (gauche|droite?))?")
 _DAMAGE_SEVERITIES = ("minor", "moderate", "severe")
 Zone = tuple[str, str | None]
+SIDE_CONFLICT = "The description and the repair estimate name different sides of the vehicle"
 
 
 @dataclass(frozen=True)
@@ -177,6 +179,10 @@ def audit(store: EvidenceStore) -> tuple[ConsistencyBlock, list[Check]]:
         ))
     if has_description:
         comparisons.extend(_damage_checks(store, images))
+        estimate_id = "ev-pdf-estimate-zone"
+        written = _attribute(store, estimate_id, "text") or _attribute(store, estimate_id, "zone")
+        if sides_conflict(description, written):
+            comparisons.append(Check("side_conflict", False, [_DESCRIPTION, estimate_id], SIDE_CONFLICT))
 
     missing = [check.text for check in required if not check.passed]
     contradictions = [check.text for check in comparisons if not check.passed]

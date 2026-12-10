@@ -26,6 +26,10 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?run make docker-up}
       AUTH_REQUIRED: "true"
       APP_URL: ${APP_URL:-http://localhost:8080}
+      # LLM is off unless set in .env.docker. Online example: LLM_MODEL=groq/openai/gpt-oss-20b + GROQ_API_KEY
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_BASE: ${LLM_API_BASE:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
       # defaults send to the mail container; set the SMTP_* values in .env.docker to use a real server
       SMTP_HOST: ${SMTP_HOST:-mail}
       SMTP_PORT: ${SMTP_PORT:-1025}

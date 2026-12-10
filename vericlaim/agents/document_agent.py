@@ -17,6 +17,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 
 from vericlaim import config
+from vericlaim.reasoning.sides import vehicle_sides
 from vericlaim.models import ErrorState, Evidence
 
 REQUIRED = ("amount", "date", "zone")
@@ -215,10 +216,14 @@ def run(path: Path | str) -> tuple[list[Evidence], list[ErrorState]]:
             evidence_id="ev-pdf-estimate-date", source_type="pdf", source_ref=f"{p.name}#{LABELS['date']}",
             claim=f"{doc} est date du {d}.", confidence=confidence["date"], attributes={"estimate_date": d}))
     if "zone" in values:
+        written = " ; ".join(_PATTERNS["zone"].findall(_strip_accents(text))).strip()
         evidences.append(Evidence(
             evidence_id="ev-pdf-estimate-zone", source_type="pdf", source_ref=f"{p.name}#{LABELS['zone']}",
             claim=f"{doc} porte sur la zone {values['zone']}.",
             confidence=confidence["zone"], attributes={"zone": values["zone"]}))
+        # the written line can name more places than the single canonical zone: keep it when it does
+        if written and vehicle_sides(written, True) != vehicle_sides(values["zone"], True):
+            evidences[-1].attributes["text"] = written
 
     errors = [] if all(n in values for n in REQUIRED) else [ErrorState.extraction_failed]
     return evidences, errors

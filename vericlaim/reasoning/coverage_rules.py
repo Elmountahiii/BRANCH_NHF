@@ -109,13 +109,18 @@ def apply_rules(
             clauses=("C-03",), error=ErrorState.needs_human_review,
         )
 
-    contradictions = [check for check in checks if not check.passed and check.code not in _REQUIRED_EVIDENCE]
+    failed = [check for check in checks if not check.passed and check.code not in _REQUIRED_EVIDENCE]
+    contradictions = [check for check in failed if check.code != "side_conflict"]
     if fraud_result[0] >= config.FRAUD_REVIEW_THRESHOLD or contradictions:
         used.extend(evidence_id for check in contradictions for evidence_id in check.evidence_ids)
         return finish(
             CoverageDecision.undetermined, Route.fraud_review, used,
             clauses=("C-01", "C-04"), error=ErrorState.needs_human_review,
         )
+
+    if failed:  # only a left/right or front/rear conflict is left: a person decides which is right
+        used.extend(evidence_id for check in failed for evidence_id in check.evidence_ids)
+        return finish(CoverageDecision.undetermined, Route.human_review, used, error=ErrorState.needs_human_review)
 
     used.append(_ESTIMATE_AMOUNT)
     used.extend(evidence_id for check in checks if check.passed for evidence_id in check.evidence_ids)
