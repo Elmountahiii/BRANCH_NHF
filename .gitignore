@@ -1,9 +1,30 @@
+# Secrets: real values stay on your machine; only *.example files are committed
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+secrets/
+credentials*.json
+service-account*.json
+
+# Local tool settings and OS files
+.claude/settings.local.json
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Build output and caches
+frontend/dist/
+.ruff_cache/
+.mypy_cache/
+.coverage
 __pycache__/
 .pytest_cache/
 .venv/
+.venv-win/
 .next/
 node_modules/
 models/*.pt

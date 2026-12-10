@@ -1,13 +1,26 @@
 # VeriClaim — one-command tasks. Run `make` to list them.
 
-PY      := .venv/bin/python
-STAMP   := .venv/.installed
+# Windows gets its own venv folder so it never clashes with a Linux/WSL .venv
+ifeq ($(OS),Windows_NT)
+VENV    := .venv-win
+PY      := $(VENV)/Scripts/python.exe
+PYTHON  ?= py -3.11
+# the plain npm shell script would be run by WSL bash
+NPM     := npm.cmd
+else
+VENV    := .venv
+PY      := $(VENV)/bin/python
+PYTHON  ?= python3
+NPM     := npm
+endif
+STAMP     := $(VENV)/.installed
+WEB_STAMP := frontend/node_modules/.installed
 # Keep the uv download cache off the (small) home partition; override if you like.
 export UV_CACHE_DIR ?= /tmp/vericlaim-uv-cache
 export UV_LINK_MODE ?= copy
 
 .DEFAULT_GOAL := help
-.PHONY: help all setup test test-a1 test-a2 test-a3 pdfs demo clean distclean
+.PHONY: help all setup run backend frontend test test-a1 test-a2 test-a3 pdfs demo clean distclean
 
 help:  ## list targets
 	@grep -E "^[a-z0-9-]+:.*##" $(MAKEFILE_LIST) | awk -F ":.*## " '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -16,13 +29,31 @@ all: setup pdfs test demo  ## everything: install, build PDFs, test, demo
 
 $(STAMP): requirements.txt
 	@if command -v uv >/dev/null; then \
-		uv venv -q --allow-existing .venv && uv pip install -q --python $(PY) -r requirements.txt; \
+		uv venv -q --allow-existing $(VENV) && uv pip install -q --python $(PY) -r requirements.txt; \
 	else \
-		python3 -m venv .venv && $(PY) -m pip install -q -r requirements.txt; \
+		$(PYTHON) -m venv $(VENV) && $(PY) -m pip install -q -r requirements.txt; \
 	fi
 	@touch $(STAMP)
 
-setup: $(STAMP)  ## create .venv and install requirements (only when requirements.txt changes)
+$(WEB_STAMP): frontend/package.json frontend/package-lock.json
+	$(NPM) --prefix frontend install
+	@touch $(WEB_STAMP)
+
+# created once, with the LLM off so the app runs without Ollama
+.env:
+	sed 's/^LLM_MODEL=.*/LLM_MODEL=/' .env.example > .env
+
+setup: $(STAMP) $(WEB_STAMP) .env  ## install Python + frontend dependencies and create .env
+
+run: setup  ## start backend (:8000) and frontend (:5173); Ctrl+C stops both
+	@echo "App: http://localhost:5173   API docs: http://localhost:8000/docs"
+	@$(MAKE) --no-print-directory -j2 backend frontend
+
+backend: $(STAMP) .env  ## start the API only
+	$(PY) -m uvicorn api.main:app --port 8000 --env-file .env --reload --reload-dir api --reload-dir vericlaim
+
+frontend: $(WEB_STAMP)  ## start the React app only, against the live API
+	VITE_USE_MOCKS=false $(NPM) --prefix frontend run dev
 
 test: $(STAMP)  ## run the whole test suite
 	$(PY) -m pytest -q
@@ -46,5 +77,5 @@ clean:  ## remove caches
 	find . -name __pycache__ -type d -prune -not -path "./.venv/*" -exec rm -rf {} +
 	rm -rf .pytest_cache
 
-distclean: clean  ## also remove .venv
-	rm -rf .venv
+distclean: clean  ## also remove the venv and node_modules
+	rm -rf $(VENV) frontend/node_modules

@@ -36,7 +36,9 @@ MAX_UPLOAD_FILES = 10
 AGENT_TIMEOUT_S = float(os.getenv("AGENT_TIMEOUT_S", "60"))  # per agent; timeout -> extraction_failed
 
 # Image extraction
-IMAGE_YOLO_WEIGHTS = Path(os.getenv("IMAGE_YOLO_WEIGHTS", str(MODELS_DIR / "best.pt")))
+# best_new.pt (YOLOv8m-seg, trained on VehiDE) wins over the reference best.pt when present
+_YOLO_NAME = "best_new.pt" if (MODELS_DIR / "best_new.pt").exists() else "best.pt"
+IMAGE_YOLO_WEIGHTS = Path(os.getenv("IMAGE_YOLO_WEIGHTS", str(MODELS_DIR / _YOLO_NAME)))
 IMAGE_SEVERITY_MINOR_MAX = 0.02     # total mask area ratio below -> minor
 IMAGE_SEVERITY_MODERATE_MAX = 0.08  # below -> moderate, else severe
 IMAGE_MIN_SIDE_PX = 64              # smaller raster -> low_quality
