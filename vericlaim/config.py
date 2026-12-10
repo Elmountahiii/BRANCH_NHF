@@ -25,6 +25,13 @@ OCR_CONFIDENCE = 0.8             # confidence cap for fields read through OCR
 OCR_LANG = os.getenv("OCR_LANG", "eng")
 LLM_EXTRACTION_CONFIDENCE = 0.6  # LLM-recovered fields stay below LOW_CONFIDENCE_THRESHOLD -> human review
 
+# API + database
+STORAGE_DIR = Path(os.getenv("STORAGE_DIR", str(ROOT / "storage")))  # database and uploaded files
+DATABASE_URL = os.getenv("DATABASE_URL", "")                          # empty -> SQLite in STORAGE_DIR
+CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+MAX_UPLOAD_FILES = 10
+
 # Orchestrator
 AGENT_TIMEOUT_S = float(os.getenv("AGENT_TIMEOUT_S", "60"))  # per agent; timeout -> extraction_failed
 

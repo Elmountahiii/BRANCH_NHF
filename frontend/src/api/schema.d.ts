@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** <Lambda> */
+        /** Health */
         get: operations["health"];
         put?: never;
         post?: never;
@@ -48,7 +48,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** <Lambda> */
+        /** Seed Claims */
         post: operations["seedClaims"];
         delete?: never;
         options?: never;
@@ -82,7 +82,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reprocess */
+        /** Reprocess Claim */
         post: operations["reprocessClaim"];
         delete?: never;
         options?: never;
@@ -99,7 +99,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Review */
+        /** Review Claim */
         post: operations["reviewClaim"];
         delete?: never;
         options?: never;
@@ -114,8 +114,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Claim */
+        /** Get Audit */
         get: operations["getAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/{claim_id}/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get File */
+        get: operations["getFile"];
         put?: never;
         post?: never;
         delete?: never;
@@ -131,7 +148,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** <Lambda> */
+        /** List Clauses */
         get: operations["listClauses"];
         put?: never;
         post?: never;
@@ -148,7 +165,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** <Lambda> */
+        /** Metrics */
         get: operations["getMetrics"];
         put?: never;
         post?: never;
@@ -198,11 +215,8 @@ export interface components {
         Body_createClaim: {
             /** Claim */
             claim: string;
-            /**
-             * Files
-             * @default []
-             */
-            files: string[];
+            /** Files */
+            files?: string[];
         };
         /** Claim */
         Claim: {
@@ -781,6 +795,36 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AuditEvent"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claim_id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

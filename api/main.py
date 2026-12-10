@@ -1,93 +1,160 @@
-"""VeriClaim API.   uvicorn api.main:app --reload
-
-POST /claims/process   multipart: `claim` (JSON string) + `files` (attachments) -> Decision JSON
-GET  /claims/{id}      stored Decision from results/
-GET  /health
-Bad input -> 422 with a reason, never 500.
-"""
+"""VeriClaim API (contract: .claude/context/spec-api.md).   uvicorn api.main:app --reload"""
 from __future__ import annotations
 
 import json
-import re
-import tempfile
-from pathlib import Path
+from collections import Counter
+from collections.abc import Iterator
+from typing import Literal
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from sqlmodel import Session, select
 
-from vericlaim import config, orchestrator
-from vericlaim.ingestion import load_folder
-from vericlaim.ingestion.validate import ALLOWED_EXTENSIONS
-from vericlaim.models import ErrorState
+from api import claims
+from vericlaim import config
+from vericlaim.api_models import (AuditEvent, ClaimDetail, ClaimSummary, Clause, Health, Metrics, ReviewAction,
+                                  Risk, Status)
+from vericlaim.contract.clauses import load_clauses
+from vericlaim.db import AuditRow, ClaimRow, get_engine
+from vericlaim.models import Route
 
-MAX_FILES = 10
-MAX_FILE_BYTES = 10 * 1024 * 1024
-CLAIM_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")  # also keeps results/<id>.json inside results/
+VERSION = "0.2.0"
+TOTAL_STEPS = ("load", "validate", "agents", "store", "clauses", "decide")  # per-agent timings are inside "agents"
 
-app = FastAPI(title="VeriClaim", version="0.1")
-
-
-def _422(reason: str, issues: list[dict] | None = None) -> HTTPException:
-    return HTTPException(status_code=422, detail={"reason": reason, "issues": issues or []})
-
-
-@app.get("/health")
-def health() -> dict:
-    return {"status": "ok", "llm_enabled": bool(config.LLM_MODEL)}
+app = FastAPI(title="VeriClaim", version=VERSION)
+app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["GET", "POST"],
+                   allow_headers=["*"])
 
 
-def _save_upload(f: UploadFile, folder: Path, used: set[str]) -> str:
-    name = Path((f.filename or "").replace("\\", "/")).name  # strip any directory part
-    if not name or name.startswith("."):
-        raise _422("upload without a usable file name")
-    if Path(name).suffix.lower() not in ALLOWED_EXTENSIONS - {".json"}:
-        raise _422(f"file type not allowed: {name}")
-    if name in used or name == "claim.json":
-        raise _422(f"duplicate or reserved file name: {name}")
-    data = f.file.read(MAX_FILE_BYTES + 1)
-    if len(data) > MAX_FILE_BYTES:
-        raise _422(f"file too large (> {MAX_FILE_BYTES // 1024 // 1024} MB): {name}")
-    (folder / name).write_bytes(data)
-    used.add(name)
-    return name
+def session() -> Iterator[Session]:
+    with Session(get_engine()) as db:
+        yield db
 
 
-@app.post("/claims/process")
-def process_claim(claim: str = Form(..., description="claim JSON"),
-                  files: list[UploadFile] = File(default_factory=list)) -> dict:
+def _all(db: Session) -> list[tuple[ClaimSummary, dict]]:
+    out = []
+    for row in db.exec(select(ClaimRow)).all():
+        run = claims.latest_run(db, row.id)
+        out.append((claims.summary(row, run), json.loads(run.decision_json)))
+    return out
+
+
+@app.get("/health", response_model=Health, operation_id="health")
+def health():
+    return Health(status="ok", llm_enabled=bool(config.LLM_MODEL), version=VERSION)
+
+
+@app.get("/api/claims", response_model=list[ClaimSummary], operation_id="listClaims")
+def list_claims(status: Status | None = None, route: Route | None = None, risk: Risk | None = None,
+                q: str | None = None, sort: Literal["waiting", "created", "score"] | None = None,
+                db: Session = Depends(session)):
+    rows = [s for s, _ in _all(db)
+            if (not status or s.status == status) and (not route or s.route == route)
+            and (not risk or s.fraud_risk == risk)
+            and (not q or q.lower() in f"{s.claim_id} {s.policy_id}".lower())]
+    if sort == "score":
+        rows.sort(key=lambda s: s.fraud_score, reverse=True)
+    elif sort == "created":
+        rows.sort(key=lambda s: s.created_at, reverse=True)
+    else:  # waiting longest first; claims that wait for nobody go last
+        rows.sort(key=lambda s: (s.waiting_since or "9", s.claim_id))
+    return rows
+
+
+@app.post("/api/claims", response_model=ClaimSummary, operation_id="createClaim")
+def create_claim(claim: str = Form(...), files: list[UploadFile] = File(default_factory=list),
+                 db: Session = Depends(session)):
+    claim_id = claims.create(db, claim, files)
+    return claims.summary(claims.get_row(db, claim_id), claims.latest_run(db, claim_id))
+
+
+@app.post("/api/claims/seed", response_model=list[ClaimSummary], operation_id="seedClaims")
+def seed_claims(db: Session = Depends(session)):
+    claims.seed(db)
+    return [s for s, _ in _all(db)]
+
+
+@app.get("/api/claims/{id}", response_model=ClaimDetail, operation_id="getClaim")
+def get_claim(id: str, db: Session = Depends(session)):
+    return claims.detail(db, id)
+
+
+@app.post("/api/claims/{id}/reprocess", response_model=ClaimDetail, operation_id="reprocessClaim")
+def reprocess_claim(id: str, drop: Literal["estimate", "image"] | None = None, llm: Literal["off"] | None = None,
+                    db: Session = Depends(session)):
+    claims.reprocess(db, id, drop, llm == "off")
+    return claims.detail(db, id)
+
+
+@app.post("/api/claims/{id}/review", response_model=AuditEvent, operation_id="reviewClaim")
+def review_claim(id: str, body: ReviewAction, db: Session = Depends(session)):
+    row = claims.get_row(db, id)
+    if row.status == "closed":
+        raise claims.bad("claim is closed", 409)
+    reason = (body.reason or "").strip()
+    if body.action != "confirm" and len(reason) < 10:
+        raise claims.bad("a reason of at least 10 characters is required")
+    if body.action == "override" and body.final_decision is None:
+        raise claims.bad("final_decision is required to override")
+    if not body.reviewer.strip():
+        raise claims.bad("reviewer is required")
+
+    decision = json.loads(claims.latest_run(db, id).decision_json)  # the original Decision is never modified
+    if body.action == "override":
+        row.status, row.final_decision = "closed", body.final_decision
+        row.final_amount = body.eligible_amount_eur if body.final_decision == "covered" else None
+    elif body.action == "confirm":
+        row.status, row.final_decision = "closed", decision["coverage_decision"]
+        row.final_amount = decision["eligible_amount_eur"]
+    db.add(row)
+    event = AuditRow(claim_id=id, actor=body.reviewer.strip(),
+                     type={"confirm": "confirmed", "override": "overridden",
+                           "request_documents": "documents_requested"}[body.action],
+                     payload_json=json.dumps(body.model_dump(exclude_none=True) | ({"reason": reason} if reason else {})))
+    db.add(event)
+    db.commit()  # status and audit row in the same transaction
+    db.refresh(event)
+    return claims.to_event(event)
+
+
+@app.get("/api/claims/{id}/audit", response_model=list[AuditEvent], operation_id="getAudit")
+def get_audit(id: str, db: Session = Depends(session)):
+    claims.get_row(db, id)
+    return claims.audit_trail(db, id)
+
+
+@app.get("/api/files/{claim_id}/{name}", operation_id="getFile", response_class=FileResponse)
+def get_file(claim_id: str, name: str):
+    folder = claims.claim_dir(claim_id).resolve()
+    path = (folder / name).resolve()
+    if path.parent != folder or not path.is_file() or name == "claim.json":
+        raise claims.bad("file not found", 404)
+    headers = {"X-Content-Type-Options": "nosniff"}
+    if path.suffix.lower() != ".pdf":
+        headers["Content-Security-Policy"] = "sandbox"  # an uploaded SVG opened directly cannot run scripts
+    return FileResponse(path, headers=headers)
+
+
+@app.get("/api/clauses", response_model=list[Clause], operation_id="listClauses")
+def list_clauses():
+    return [Clause(id=c.id, title=c.title, text=c.text) for c in load_clauses().values()]
+
+
+@app.get("/api/metrics", response_model=Metrics, operation_id="getMetrics")
+def metrics(db: Session = Depends(session)):
+    rows = _all(db)
+    total = len(rows)
+    automatic = sum(s.route == Route.automatic for s, _ in rows)
+    times = [sum(d["trace"]["timings_ms"].get(step, 0) for step in TOTAL_STEPS) for _, d in rows]
+    report = config.RESULTS_DIR / "eval-report.json"
     try:
-        raw = json.loads(claim)
-    except json.JSONDecodeError as e:
-        raise _422(f"claim is not valid JSON: {e.msg}")
-    if not isinstance(raw, dict):
-        raise _422("claim JSON must be an object")
-    claim_id = raw.get("claim_id")
-    if not isinstance(claim_id, str) or not CLAIM_ID_RE.match(claim_id):
-        raise _422("claim_id is required (letters, digits, '-' or '_', max 64)")
-    if len(files) > MAX_FILES:
-        raise _422(f"too many files (max {MAX_FILES})")
-
-    with tempfile.TemporaryDirectory(prefix="vericlaim-") as tmp:
-        folder = Path(tmp)
-        used: set[str] = set()
-        raw["attachments"] = [_save_upload(f, folder, used) for f in files]  # uploads replace declared paths
-        (folder / "claim.json").write_text(json.dumps(raw), encoding="utf-8")
-
-        issues = [i for i in load_folder(folder).check() if i.state == ErrorState.invalid_input]
-        if issues:
-            raise _422("claim is not processable", [i.model_dump(exclude={"path"}) for i in issues])
-        try:
-            decision = orchestrator.process(folder)
-        except Exception:  # process() is built not to raise; stay at 422/503, never an opaque 500
-            raise HTTPException(status_code=503, detail={"reason": "pipeline failure"})
-    orchestrator.write_result(decision)
-    return decision.to_output()
-
-
-@app.get("/claims/{claim_id}")
-def get_claim(claim_id: str) -> dict:
-    if not CLAIM_ID_RE.match(claim_id):
-        raise _422("invalid claim id")
-    path = config.RESULTS_DIR / f"{claim_id}.json"
-    if not path.is_file():
-        raise HTTPException(status_code=404, detail={"reason": f"no result for {claim_id}"})
-    return json.loads(path.read_text(encoding="utf-8"))
+        evaluation = json.loads(report.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        evaluation = None
+    return {"live": {"counts_by_label": Counter(s.label for s, _ in rows),
+                     "counts_by_route": Counter(s.route.value for s, _ in rows),
+                     "automation_rate": automatic / total if total else 0.0,
+                     "review_rate": (total - automatic) / total if total else 0.0,
+                     "avg_processing_ms": sum(times) / total if total else 0.0},
+            "eval": evaluation}

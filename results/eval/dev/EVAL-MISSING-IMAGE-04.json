@@ -1,0 +1,80 @@
+{
+  "case_id": "EVAL-MISSING-IMAGE-04",
+  "label": {
+    "base_claim_id": "CLM-SYN-001",
+    "scenario": "missing_image",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "required_citations": [
+      "C-03"
+    ],
+    "fraud_label": false,
+    "expected_error_states": []
+  },
+  "decision": {
+    "claim_id": "EVAL-MISSING-IMAGE-04",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_score": 0.0,
+    "fraud_risk": "unknown",
+    "fraud_signals": [],
+    "eligible_amount_eur": null,
+    "citations": [
+      "C-03",
+      "ev-form-incident-date",
+      "ev-policy-period",
+      "ev-form-incident-type",
+      "ev-policy-coverage",
+      "ev-form-declared-amount",
+      "ev-policy-deductible",
+      "ev-form-description",
+      "ev-pdf-estimate-amount"
+    ],
+    "missing_evidence": [
+      "damage_image"
+    ],
+    "confidence": 0.792,
+    "error_states": [
+      "needs_human_review"
+    ],
+    "explanation": "Le dossier est transmis pour examen. Pièces manquantes ou illisibles (photo des dommages). [C-03, ev-form-incident-date, ev-policy-period, ev-form-incident-type, ev-policy-coverage, ev-form-declared-amount, ev-policy-deductible, ev-form-description, ev-pdf-estimate-amount]",
+    "letter_draft": "",
+    "trace": {
+      "timings_ms": {
+        "load": 25.6,
+        "validate": 6.1,
+        "form": 0.8,
+        "document:repair-estimate.txt": 3.9,
+        "agents": 4.1,
+        "store": 10.8,
+        "clauses": 3.2,
+        "decide": 0.2
+      },
+      "llm_calls": 0,
+      "tokens": 0,
+      "est_cost_eur": 0.0
+    },
+    "needs_human_review": true,
+    "label": "HUMAN_REVIEW"
+  },
+  "failure": null,
+  "timings_ms": {
+    "runner_wall": 55.338316000415944,
+    "load": 25.6,
+    "validate": 6.1,
+    "form": 0.8,
+    "document:repair-estimate.txt": 3.9,
+    "agents": 4.1,
+    "store": 10.8,
+    "clauses": 3.2,
+    "decide": 0.2
+  },
+  "llm_usage": {
+    "calls": 0,
+    "tokens": 0,
+    "cost_eur": 0.0
+  },
+  "mock_explanation_calls": 0,
+  "model_mode": "configured",
+  "missing_expected_errors": []
+}

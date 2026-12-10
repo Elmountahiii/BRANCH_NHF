@@ -114,7 +114,7 @@ def _run_yolo(path: Path) -> Evidence | None:
         if res.masks is not None:
             union = res.masks.data.any(dim=0)
             ratio = float(union.float().mean())
-        return _make_evidence(path, "yolo", round(sum(confs) / n, 2), True, _severity_from_ratio(ratio), names)
+        return _make_evidence(path, "yolo", round(max(confs), 2), True, _severity_from_ratio(ratio), names)
     except Exception:
         return None
 

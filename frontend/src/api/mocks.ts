@@ -3,6 +3,11 @@ import { ApiError } from './client'
 import { decision, MOCK_CASES, type MockCase } from './mockCases'
 import type { Api, AuditEvent, Claim, ClaimDetail, ClaimSummary, Clause, Evidence } from './types'
 
+// the real report if `eval.run_eval` has been run locally; the glob is simply empty otherwise
+const evalReport = Object.values(
+  import.meta.glob<Record<string, unknown>>('../../../results/eval-report.json', { eager: true, import: 'default' }),
+)[0] ?? null
+
 const CREATED_AT = '2026-12-01T09:00:00Z'
 const db = new Map<string, ClaimDetail>()
 let nextAuditId = 1
@@ -133,7 +138,7 @@ export const mockApi: Api = {
     const automatic = rows.filter((r) => r.route === 'automatic').length / (rows.length || 1)
     return delay({
       live: { counts_by_label: count('label'), counts_by_route: count('route'), automation_rate: automatic, review_rate: 1 - automatic, avg_processing_ms: 54 },
-      eval: null,
+      eval: evalReport,
     })
   },
   fileUrl: (url) => url,

@@ -1,0 +1,83 @@
+{
+  "case_id": "EVAL-LLM-DISABLED-01",
+  "label": {
+    "base_claim_id": "CLM-SYN-001",
+    "scenario": "llm_disabled",
+    "coverage_decision": "covered",
+    "route": "automatic",
+    "required_citations": [
+      "C-01",
+      "C-05"
+    ],
+    "fraud_label": false,
+    "expected_error_states": []
+  },
+  "decision": {
+    "claim_id": "EVAL-LLM-DISABLED-01",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_score": 0.0,
+    "fraud_risk": "low",
+    "fraud_signals": [],
+    "eligible_amount_eur": null,
+    "citations": [
+      "ev-form-incident-date",
+      "ev-policy-period",
+      "ev-form-incident-type",
+      "ev-policy-coverage",
+      "ev-form-declared-amount",
+      "ev-policy-deductible",
+      "ev-form-description",
+      "ev-image-damage-left-side",
+      "ev-pdf-estimate-amount",
+      "ev-pdf-estimate-date",
+      "ev-pdf-estimate-zone"
+    ],
+    "missing_evidence": [],
+    "confidence": 0.48,
+    "error_states": [
+      "low_quality"
+    ],
+    "explanation": "Le dossier est transmis pour examen afin de confirmer les éléments dont la fiabilité est insuffisante. [ev-form-incident-date, ev-policy-period, ev-form-incident-type, ev-policy-coverage, ev-form-declared-amount, ev-policy-deductible, ev-form-description, ev-image-damage-left-side, ev-pdf-estimate-amount, ev-pdf-estimate-date, ev-pdf-estimate-zone]",
+    "letter_draft": "",
+    "trace": {
+      "timings_ms": {
+        "load": 28.3,
+        "validate": 8.1,
+        "form": 1.1,
+        "document:repair-estimate.txt": 4.0,
+        "image:damage-left-side.svg": 4.9,
+        "agents": 5.1,
+        "store": 7.0,
+        "clauses": 2.5,
+        "decide": 0.3
+      },
+      "llm_calls": 0,
+      "tokens": 0,
+      "est_cost_eur": 0.0
+    },
+    "needs_human_review": true,
+    "label": "HUMAN_REVIEW"
+  },
+  "failure": null,
+  "timings_ms": {
+    "runner_wall": 57.322732000102405,
+    "load": 28.3,
+    "validate": 8.1,
+    "form": 1.1,
+    "document:repair-estimate.txt": 4.0,
+    "image:damage-left-side.svg": 4.9,
+    "agents": 5.1,
+    "store": 7.0,
+    "clauses": 2.5,
+    "decide": 0.3
+  },
+  "llm_usage": {
+    "calls": 0,
+    "tokens": 0,
+    "cost_eur": 0.0
+  },
+  "mock_explanation_calls": 0,
+  "model_mode": "disabled",
+  "missing_expected_errors": []
+}

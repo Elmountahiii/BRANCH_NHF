@@ -183,6 +183,12 @@ async def process_full_async(target: str | Path) -> tuple[Decision, EvidenceStor
     decision = _decide(c.store, clauses)  # store + clause texts only
     c.timings_ms["decide"] = round((time.perf_counter() - t0) * 1000, 1)
 
+    try:
+        from vericlaim.reasoning import letter  # Dev B (B6)
+        decision.letter_draft = letter.draft(decision, clauses)
+    except Exception:  # no letter must never cost the decision
+        pass
+
     # evidence-side error states are part of the outcome and lower confidence (x0.8 each, spec)
     new = [s for s in c.error_states if s not in decision.error_states]
     if new:

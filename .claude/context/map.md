@@ -15,7 +15,6 @@ Status: todo | wip | done. Update the row when a stage finishes (one-line edit).
 | vericlaim/agents/image_agent.py | A | done | YOLO / VLM / svg-meta -> ev-image-<stem> | models |
 | vericlaim/store.py | A | done | assemble + jsonschema-validate EvidenceStore | models |
 | vericlaim/orchestrator.py | A | done | fixed steps, asyncio agents, error states, timings, calls decide() | all agents, arbiter |
-| api/main.py | A | todo | FastAPI POST /claims/process, GET /claims/{id}, /health | orchestrator |
 | vericlaim/contract/clauses.py, retriever.py | B | done | split contract by clause, BM25 | — |
 | vericlaim/contract/citations.py | B | done | validate ev-* and C-* citations | models, clauses |
 | vericlaim/reasoning/consistency.py | B | done | deterministic contradiction checks | models, config |
@@ -24,14 +23,14 @@ Status: todo | wip | done. Update the row when a stage finishes (one-line edit).
 | vericlaim/reasoning/letter.py | B | done | French letter draft | Decision, clauses |
 | eval/perturb.py, run_eval.py, metrics.py | B | done | perturbation set, metrics -> results/eval-report.json | orchestrator |
 
-| vericlaim/db.py, api_models.py | B | todo | SQLModel tables claim, decision_run, audit_event (append-only) | models |
-| api/main.py, tools/export_openapi.py | B | todo | FastAPI per spec-api.md, CORS, openapi.json export | orchestrator, db |
+| vericlaim/db.py, api_models.py | B | done | SQLModel tables claim, decision_run, audit_event (append-only) | models |
+| api/main.py, api/claims.py, tools/export_openapi.py | B | done | FastAPI per spec-api.md, CORS, openapi.json export | orchestrator, db |
 | frontend/ (setup, api client, mocks, hooks) | A | done | Vite React TS, shadcn, TanStack Query, generated types | openapi.json or mocks |
 | frontend/src/pages/QueuePage.tsx | A | done | claims queue + KPIs | F1 |
 | frontend/src/pages/WorkspacePage.tsx | A | done | evidence, decision, signals, letter, trace | F1 |
 | frontend/src/components/review/ | A | done | review panel, audit timeline, demo mode | F3, B8 |
 | frontend/src/pages/NewClaimPage.tsx | A | done | form + uploads | F1 |
-| frontend/src/pages/AnalyticsPage.tsx, ClausesPage.tsx | A | todo | metrics + clauses, switch to live API | F1, B7, B8 |
+| frontend/src/pages/AnalyticsPage.tsx, ClausesPage.tsx | A | done | metrics + clauses, live API | F1, B7, B8 |
 
 UI spec: `.claude/context/ui.md`. API contract: `.claude/context/spec-api.md`.
 

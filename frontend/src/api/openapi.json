@@ -2,13 +2,12 @@
   "openapi": "3.1.0",
   "info": {
     "title": "VeriClaim",
-    "description": "PROVISIONAL (from spec-api.md). Overwrite with tools/export_openapi.py.",
-    "version": "0.1.0-provisional"
+    "version": "0.2.0"
   },
   "paths": {
     "/health": {
       "get": {
-        "summary": "<Lambda>",
+        "summary": "Health",
         "operationId": "health",
         "responses": {
           "200": {
@@ -192,7 +191,7 @@
     },
     "/api/claims/seed": {
       "post": {
-        "summary": "<Lambda>",
+        "summary": "Seed Claims",
         "operationId": "seedClaims",
         "responses": {
           "200": {
@@ -253,7 +252,7 @@
     },
     "/api/claims/{id}/reprocess": {
       "post": {
-        "summary": "Reprocess",
+        "summary": "Reprocess Claim",
         "operationId": "reprocessClaim",
         "parameters": [
           {
@@ -329,7 +328,7 @@
     },
     "/api/claims/{id}/review": {
       "post": {
-        "summary": "Review",
+        "summary": "Review Claim",
         "operationId": "reviewClaim",
         "parameters": [
           {
@@ -378,7 +377,7 @@
     },
     "/api/claims/{id}/audit": {
       "get": {
-        "summary": "Get Claim",
+        "summary": "Get Audit",
         "operationId": "getAudit",
         "parameters": [
           {
@@ -419,9 +418,50 @@
         }
       }
     },
+    "/api/files/{claim_id}/{name}": {
+      "get": {
+        "summary": "Get File",
+        "operationId": "getFile",
+        "parameters": [
+          {
+            "name": "claim_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Claim Id"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clauses": {
       "get": {
-        "summary": "<Lambda>",
+        "summary": "List Clauses",
         "operationId": "listClauses",
         "responses": {
           "200": {
@@ -443,7 +483,7 @@
     },
     "/api/metrics": {
       "get": {
-        "summary": "<Lambda>",
+        "summary": "Metrics",
         "operationId": "getMetrics",
         "responses": {
           "200": {
@@ -548,8 +588,7 @@
               "contentMediaType": "application/octet-stream"
             },
             "type": "array",
-            "title": "Files",
-            "default": []
+            "title": "Files"
           }
         },
         "type": "object",
@@ -1237,7 +1276,8 @@
           "eligible_amount_eur": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -1248,7 +1288,8 @@
           "reason": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 2000
               },
               {
                 "type": "null"
@@ -1258,6 +1299,8 @@
           },
           "reviewer": {
             "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
             "title": "Reviewer"
           }
         },

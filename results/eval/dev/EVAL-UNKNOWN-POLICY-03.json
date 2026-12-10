@@ -1,0 +1,72 @@
+{
+  "case_id": "EVAL-UNKNOWN-POLICY-03",
+  "label": {
+    "base_claim_id": "CLM-SYN-001",
+    "scenario": "unknown_policy",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "required_citations": [],
+    "fraud_label": false,
+    "expected_error_states": [
+      "invalid_input"
+    ]
+  },
+  "decision": {
+    "claim_id": "EVAL-UNKNOWN-POLICY-03",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_score": 0.0,
+    "fraud_risk": "unknown",
+    "fraud_signals": [],
+    "eligible_amount_eur": null,
+    "citations": [
+      "ev-form-incident-date"
+    ],
+    "missing_evidence": [],
+    "confidence": 0.8,
+    "error_states": [
+      "invalid_input"
+    ],
+    "explanation": "Le dossier est transmis pour examen afin de vérifier les données du sinistre et de la police. [ev-form-incident-date]",
+    "letter_draft": "",
+    "trace": {
+      "timings_ms": {
+        "load": 25.5,
+        "validate": 7.7,
+        "form": 1.3,
+        "document:repair-estimate.txt": 3.6,
+        "image:damage-left-side.svg": 4.6,
+        "agents": 4.7,
+        "store": 6.5,
+        "clauses": 2.6,
+        "decide": 0.2
+      },
+      "llm_calls": 0,
+      "tokens": 0,
+      "est_cost_eur": 0.0
+    },
+    "needs_human_review": true,
+    "label": "HUMAN_REVIEW"
+  },
+  "failure": null,
+  "timings_ms": {
+    "runner_wall": 53.06407199896057,
+    "load": 25.5,
+    "validate": 7.7,
+    "form": 1.3,
+    "document:repair-estimate.txt": 3.6,
+    "image:damage-left-side.svg": 4.6,
+    "agents": 4.7,
+    "store": 6.5,
+    "clauses": 2.6,
+    "decide": 0.2
+  },
+  "llm_usage": {
+    "calls": 0,
+    "tokens": 0,
+    "cost_eur": 0.0
+  },
+  "mock_explanation_calls": 0,
+  "model_mode": "configured",
+  "missing_expected_errors": []
+}

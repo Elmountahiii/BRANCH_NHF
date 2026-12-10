@@ -1,0 +1,189 @@
+{
+  "splits": {
+    "dev": {
+      "configuration": {
+        "seed": 1729,
+        "llm_model": "disabled",
+        "python": "3.10.12",
+        "system": "Linux",
+        "architecture": "x86_64",
+        "processor": "x86_64",
+        "logical_cpus": 8,
+        "verified_local_only": true
+      },
+      "metrics": {
+        "selected_cases": 20,
+        "returned_decisions": 20,
+        "failures": [],
+        "coverage_accuracy": {
+          "value": 0.85,
+          "numerator": 17,
+          "denominator": 20
+        },
+        "coverage_confusion": {
+          "not_covered": {
+            "failed": 0,
+            "not_covered": 4
+          },
+          "undetermined": {
+            "failed": 0,
+            "undetermined": 13
+          },
+          "covered": {
+            "failed": 0,
+            "undetermined": 3
+          }
+        },
+        "route_accuracy": {
+          "value": 0.85,
+          "numerator": 17,
+          "denominator": 20
+        },
+        "route_confusion": {
+          "automatic": {
+            "failed": 0,
+            "automatic": 4,
+            "human_review": 3
+          },
+          "human_review": {
+            "failed": 0,
+            "human_review": 8
+          },
+          "fraud_review": {
+            "failed": 0,
+            "fraud_review": 5
+          }
+        },
+        "human_review_rate": {
+          "value": 0.8,
+          "numerator": 16,
+          "denominator": 20
+        },
+        "invalid_citation_rate": {
+          "value": 0.1,
+          "numerator": 2,
+          "denominator": 20
+        },
+        "required_clause_recall": {
+          "value": 0.7692307692307693,
+          "numerator": 20,
+          "denominator": 26
+        },
+        "expected_error_state_recall": {
+          "value": 1.0,
+          "numerator": 6,
+          "denominator": 6
+        },
+        "missing_expected_errors": {},
+        "fraud": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "tn": 15,
+          "failed_negatives": 0,
+          "precision": {
+            "value": 1.0,
+            "numerator": 5,
+            "denominator": 5
+          },
+          "recall": {
+            "value": 1.0,
+            "numerator": 5,
+            "denominator": 5
+          },
+          "f1": {
+            "value": 1.0,
+            "numerator": 10,
+            "denominator": 10
+          }
+        },
+        "latency_ms": {
+          "runner_wall": {
+            "mean_ms": 76.09090945006756,
+            "p95_ms": 166.28314400077215,
+            "samples": 20
+          },
+          "load": {
+            "mean_ms": 24.925,
+            "p95_ms": 28.3,
+            "samples": 20
+          },
+          "validate": {
+            "mean_ms": 19.32,
+            "p95_ms": 46.0,
+            "samples": 20
+          },
+          "form": {
+            "mean_ms": 1.09,
+            "p95_ms": 1.4,
+            "samples": 20
+          },
+          "document:repair-estimate.txt": {
+            "mean_ms": 3.85,
+            "p95_ms": 6.4,
+            "samples": 14
+          },
+          "agents": {
+            "mean_ms": 11.33,
+            "p95_ms": 20.1,
+            "samples": 20
+          },
+          "store": {
+            "mean_ms": 7.4,
+            "p95_ms": 10.7,
+            "samples": 20
+          },
+          "clauses": {
+            "mean_ms": 3.25,
+            "p95_ms": 3.5,
+            "samples": 20
+          },
+          "decide": {
+            "mean_ms": 2.255,
+            "p95_ms": 1.0,
+            "samples": 20
+          },
+          "image:damage-left-side.svg": {
+            "mean_ms": 6.214285714285714,
+            "p95_ms": 19.9,
+            "samples": 14
+          },
+          "image:blank.png": {
+            "mean_ms": 117.9,
+            "p95_ms": 117.9,
+            "samples": 1
+          },
+          "document:repair-estimate.pdf": {
+            "mean_ms": 19.9,
+            "p95_ms": 19.9,
+            "samples": 1
+          },
+          "image:damage-front-bumper.svg": {
+            "mean_ms": 4.9,
+            "p95_ms": 4.9,
+            "samples": 1
+          }
+        },
+        "agent_failure_rate": null,
+        "llm": {
+          "calls": {
+            "mean_per_claim": 0,
+            "total": 0,
+            "samples": 20
+          },
+          "tokens": {
+            "mean_per_claim": 0,
+            "total": 0,
+            "samples": 20
+          },
+          "cost_eur": {
+            "mean_per_claim": 0.0,
+            "total": 0.0,
+            "samples": 20
+          }
+        },
+        "mock_explanation_calls": 4
+      }
+    }
+  }
+}
