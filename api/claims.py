@@ -9,6 +9,7 @@ import threading
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile
+from sqlalchemy import func
 from sqlmodel import Session, select
 
 from vericlaim import config, orchestrator
@@ -20,7 +21,7 @@ from vericlaim.models import Claim, ErrorState
 
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")  # also keeps storage/<id> inside storage/
 SEED_IDS = [f"CLM-SYN-00{i}" for i in range(1, 5)]
-_pipeline_lock = threading.Lock()  # one run at a time: "llm=off" changes global settings
+write_lock = threading.RLock()  # one write at a time (checks stay true until commit; "llm=off" changes globals)
 
 
 def bad(reason: str, status: int = 422) -> HTTPException:
@@ -80,7 +81,7 @@ def detail(db: Session, claim_id: str) -> ClaimDetail:
 
 def record(db: Session, claim: Claim, target, names: list[str], event: str, payload: dict, llm_off=False) -> None:
     """Run the pipeline and write claim + decision run + audit event in one transaction."""
-    with _pipeline_lock:
+    with write_lock:
         saved = config.LLM_MODEL, config.VLM_MODEL
         if llm_off:
             config.LLM_MODEL = config.VLM_MODEL = ""
@@ -135,6 +136,11 @@ def _read_upload(f: UploadFile, used: dict[str, bytes]) -> None:
 
 
 def create(db: Session, claim_json: str, files: list[UploadFile]) -> str:
+    with write_lock:
+        return _create(db, claim_json, files)
+
+
+def _create(db: Session, claim_json: str, files: list[UploadFile]) -> str:
     try:
         raw = json.loads(claim_json)
     except json.JSONDecodeError as e:
@@ -144,7 +150,8 @@ def create(db: Session, claim_json: str, files: list[UploadFile]) -> str:
     claim_id = raw.get("claim_id")
     if not isinstance(claim_id, str) or not ID_RE.match(claim_id):
         raise bad("claim_id is required (letters, digits, '-' or '_', max 64)")
-    if db.get(ClaimRow, claim_id):
+    # ignoring case: storage/<id> is a single folder on Windows and macOS drives
+    if db.exec(select(ClaimRow.id).where(func.lower(ClaimRow.id) == claim_id.lower())).first():
         raise bad(f"claim {claim_id} already exists", 409)
     if len(files) > config.MAX_UPLOAD_FILES:
         raise bad(f"too many files (max {config.MAX_UPLOAD_FILES})")
@@ -170,6 +177,13 @@ def create(db: Session, claim_json: str, files: list[UploadFile]) -> str:
 
 
 def reprocess(db: Session, claim_id: str, drop: str | None, llm_off: bool) -> None:
+    with write_lock:
+        if get_row(db, claim_id).status == "closed":  # a re-run would erase the reviewer's decision
+            raise bad("claim is closed", 409)
+        _reprocess(db, claim_id, drop, llm_off)
+
+
+def _reprocess(db: Session, claim_id: str, drop: str | None, llm_off: bool) -> None:
     """Re-run on the stored files ("break it" demo). Stored files are never deleted."""
     claim = Claim.model_validate_json(get_row(db, claim_id).claim_json)
     source = claim_dir(claim_id)

@@ -30,17 +30,17 @@
     "confidence": 1.0,
     "error_states": [],
     "explanation": "Le type de sinistre déclaré ne relève pas des garanties applicables. [C-02, ev-form-incident-type, ev-policy-coverage]",
-    "letter_draft": "",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre sinistre ne relève pas des garanties applicables.\n\nCette décision s’appuie sur les dispositions de la police (C-02 « Mechanical failure »).\n\nCordialement,",
     "trace": {
       "timings_ms": {
-        "load": 21.2,
-        "validate": 4.9,
-        "form": 2.8,
-        "document:repair-estimate.txt": 6.4,
-        "agents": 6.5,
-        "store": 9.2,
-        "clauses": 16.3,
-        "decide": 40.0
+        "load": 57.8,
+        "validate": 12.2,
+        "form": 4.4,
+        "document:repair-estimate.txt": 12.2,
+        "agents": 12.4,
+        "store": 16.9,
+        "clauses": 31.3,
+        "decide": 77.3
       },
       "llm_calls": 0,
       "tokens": 0,
@@ -51,15 +51,15 @@
   },
   "failure": null,
   "timings_ms": {
-    "runner_wall": 103.4307230002014,
-    "load": 21.2,
-    "validate": 4.9,
-    "form": 2.8,
-    "document:repair-estimate.txt": 6.4,
-    "agents": 6.5,
-    "store": 9.2,
-    "clauses": 16.3,
-    "decide": 40.0
+    "runner_wall": 228.30669399991166,
+    "load": 57.8,
+    "validate": 12.2,
+    "form": 4.4,
+    "document:repair-estimate.txt": 12.2,
+    "agents": 12.4,
+    "store": 16.9,
+    "clauses": 31.3,
+    "decide": 77.3
   },
   "llm_usage": {
     "calls": 0,

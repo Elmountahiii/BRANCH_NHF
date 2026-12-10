@@ -24,7 +24,8 @@ def _date(value: object) -> date | None:
     if not isinstance(value, str):
         return None
     try:
-        return datetime.fromisoformat(value).date()
+        # Python 3.10 does not read the "Z" suffix
+        return datetime.fromisoformat(value.removesuffix("Z") + ("+00:00" if value.endswith("Z") else "")).date()
     except ValueError:
         return None
 

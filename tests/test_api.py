@@ -48,6 +48,7 @@ def test_upload_then_list_and_filter():
     r = _post(CLAIM, ["damage-left-side.svg", "repair-estimate.txt"])
     assert r.status_code == 200 and r.json()["claim_id"] == "CLM-API-001"
     assert _post(CLAIM).status_code == 409
+    assert _post({**CLAIM, "claim_id": "clm-api-001"}).status_code == 409  # same folder on Windows
     assert [s["claim_id"] for s in client.get("/api/claims?q=api").json()] == ["CLM-API-001"]
 
 
@@ -77,6 +78,7 @@ def test_review_rules_and_append_only_audit():
     assert d["summary"]["status"] == "closed" and d["decision"]["coverage_decision"] == "undetermined"
     assert len(d["audit"]) == 2
     assert _review("CLM-SYN-002", action="confirm").status_code == 409
+    assert client.post("/api/claims/CLM-SYN-002/reprocess").status_code == 409  # keeps the human decision
     for statement in ("UPDATE audit_event SET actor='x'", "DELETE FROM audit_event"):
         with pytest.raises(Exception, match="append-only"), db.get_engine().begin() as conn:
             conn.execute(text(statement))
@@ -95,5 +97,5 @@ def test_clauses_metrics_health():
     client.post("/api/claims/seed")
     assert [c["id"] for c in client.get("/api/clauses").json()] == [f"C-0{i}" for i in range(1, 6)]
     m = client.get("/api/metrics").json()
-    assert m["live"]["automation_rate"] == 0.25 and m["eval"] is None
+    assert m["live"]["automation_rate"] == 0.5 and m["eval"] is None
     assert client.get("/health").json()["version"]

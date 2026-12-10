@@ -35,23 +35,23 @@
     "missing_evidence": [
       "repair_estimate"
     ],
-    "confidence": 0.384,
+    "confidence": 0.448,
     "error_states": [
       "needs_human_review",
       "low_quality"
     ],
     "explanation": "Le dossier est transmis pour examen. Pièces manquantes ou illisibles (devis de réparation). [C-03, ev-form-incident-date, ev-policy-period, ev-form-incident-type, ev-policy-coverage, ev-form-declared-amount, ev-policy-deductible, ev-form-description, ev-image-damage-left-side]",
-    "letter_draft": "",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre dossier a été transmis pour examen.\n\nCordialement,",
     "trace": {
       "timings_ms": {
-        "load": 26.2,
-        "validate": 234.5,
-        "form": 0.7,
-        "image:damage-left-side.svg": 7.4,
-        "agents": 7.5,
-        "store": 7.0,
-        "clauses": 2.4,
-        "decide": 0.2
+        "load": 110.1,
+        "validate": 808.0,
+        "form": 0.9,
+        "image:damage-left-side.svg": 10.8,
+        "agents": 11.0,
+        "store": 11.7,
+        "clauses": 5.7,
+        "decide": 0.4
       },
       "llm_calls": 0,
       "tokens": 0,
@@ -62,15 +62,15 @@
   },
   "failure": null,
   "timings_ms": {
-    "runner_wall": 298.59220499929506,
-    "load": 26.2,
-    "validate": 234.5,
-    "form": 0.7,
-    "image:damage-left-side.svg": 7.4,
-    "agents": 7.5,
-    "store": 7.0,
-    "clauses": 2.4,
-    "decide": 0.2
+    "runner_wall": 996.0525079950457,
+    "load": 110.1,
+    "validate": 808.0,
+    "form": 0.9,
+    "image:damage-left-side.svg": 10.8,
+    "agents": 11.0,
+    "store": 11.7,
+    "clauses": 5.7,
+    "decide": 0.4
   },
   "llm_usage": {
     "calls": 0,

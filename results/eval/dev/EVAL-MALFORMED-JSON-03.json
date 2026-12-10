@@ -30,16 +30,16 @@
       "invalid_input"
     ],
     "explanation": "Le dossier est transmis pour examen afin de vérifier les données du sinistre et de la police.",
-    "letter_draft": "",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre dossier a été transmis pour examen.\n\nCordialement,",
     "trace": {
       "timings_ms": {
-        "load": 13.2,
-        "validate": 0.0,
-        "form": 0.5,
-        "agents": 0.6,
-        "store": 6.2,
-        "clauses": 2.5,
-        "decide": 0.1
+        "load": 54.8,
+        "validate": 0.1,
+        "form": 1.7,
+        "agents": 2.0,
+        "store": 29.6,
+        "clauses": 9.1,
+        "decide": 0.3
       },
       "llm_calls": 0,
       "tokens": 0,
@@ -50,14 +50,14 @@
   },
   "failure": null,
   "timings_ms": {
-    "runner_wall": 23.657682000703062,
-    "load": 13.2,
-    "validate": 0.0,
-    "form": 0.5,
-    "agents": 0.6,
-    "store": 6.2,
-    "clauses": 2.5,
-    "decide": 0.1
+    "runner_wall": 98.05396999581717,
+    "load": 54.8,
+    "validate": 0.1,
+    "form": 1.7,
+    "agents": 2.0,
+    "store": 29.6,
+    "clauses": 9.1,
+    "decide": 0.3
   },
   "llm_usage": {
     "calls": 0,

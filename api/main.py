@@ -89,6 +89,11 @@ def reprocess_claim(id: str, drop: Literal["estimate", "image"] | None = None, l
 
 @app.post("/api/claims/{id}/review", response_model=AuditEvent, operation_id="reviewClaim")
 def review_claim(id: str, body: ReviewAction, db: Session = Depends(session)):
+    with claims.write_lock:
+        return _review(db, id, body)
+
+
+def _review(db: Session, id: str, body: ReviewAction) -> AuditEvent:
     row = claims.get_row(db, id)
     if row.status == "closed":
         raise claims.bad("claim is closed", 409)
@@ -128,7 +133,7 @@ def get_audit(id: str, db: Session = Depends(session)):
 def get_file(claim_id: str, name: str):
     folder = claims.claim_dir(claim_id).resolve()
     path = (folder / name).resolve()
-    if path.parent != folder or not path.is_file() or name == "claim.json":
+    if path.parent != folder or not path.is_file() or name.lower() == "claim.json":
         raise claims.bad("file not found", 404)
     headers = {"X-Content-Type-Options": "nosniff"}
     if path.suffix.lower() != ".pdf":

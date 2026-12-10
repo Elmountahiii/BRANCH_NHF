@@ -1,0 +1,72 @@
+{
+  "case_id": "EVAL-UNKNOWN-POLICY-01",
+  "label": {
+    "base_claim_id": "CLM-SYN-001",
+    "scenario": "unknown_policy",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "required_citations": [],
+    "fraud_label": false,
+    "expected_error_states": [
+      "invalid_input"
+    ]
+  },
+  "decision": {
+    "claim_id": "EVAL-UNKNOWN-POLICY-01",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_score": 0.0,
+    "fraud_risk": "unknown",
+    "fraud_signals": [],
+    "eligible_amount_eur": null,
+    "citations": [
+      "ev-form-incident-date"
+    ],
+    "missing_evidence": [],
+    "confidence": 0.8,
+    "error_states": [
+      "invalid_input"
+    ],
+    "explanation": "Le dossier est transmis pour examen afin de vérifier les données du sinistre et de la police. [ev-form-incident-date]",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre dossier a été transmis pour examen.\n\nCordialement,",
+    "trace": {
+      "timings_ms": {
+        "load": 51.2,
+        "validate": 13.9,
+        "form": 1.3,
+        "document:repair-estimate.txt": 5.6,
+        "image:damage-left-side.svg": 7.2,
+        "agents": 7.3,
+        "store": 11.9,
+        "clauses": 5.0,
+        "decide": 0.3
+      },
+      "llm_calls": 0,
+      "tokens": 0,
+      "est_cost_eur": 0.0
+    },
+    "needs_human_review": true,
+    "label": "HUMAN_REVIEW"
+  },
+  "failure": null,
+  "timings_ms": {
+    "runner_wall": 100.46991299896035,
+    "load": 51.2,
+    "validate": 13.9,
+    "form": 1.3,
+    "document:repair-estimate.txt": 5.6,
+    "image:damage-left-side.svg": 7.2,
+    "agents": 7.3,
+    "store": 11.9,
+    "clauses": 5.0,
+    "decide": 0.3
+  },
+  "llm_usage": {
+    "calls": 0,
+    "tokens": 0,
+    "cost_eur": 0.0
+  },
+  "mock_explanation_calls": 0,
+  "model_mode": "configured",
+  "missing_expected_errors": []
+}

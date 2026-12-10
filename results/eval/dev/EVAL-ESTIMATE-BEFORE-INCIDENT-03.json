@@ -45,23 +45,23 @@
       "ev-pdf-estimate-date"
     ],
     "missing_evidence": [],
-    "confidence": 0.48,
+    "confidence": 0.5599999999999999,
     "error_states": [
       "needs_human_review"
     ],
     "explanation": "Le dossier est transmis pour examen afin de clarifier les écarts relevés dans les pièces citées. [C-01, C-04, ev-form-incident-date, ev-policy-period, ev-form-incident-type, ev-policy-coverage, ev-form-declared-amount, ev-policy-deductible, ev-form-description, ev-image-damage-left-side, ev-pdf-estimate-amount, ev-pdf-estimate-date]",
-    "letter_draft": "",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre dossier a été transmis pour examen.\n\nCordialement,",
     "trace": {
       "timings_ms": {
-        "load": 25.5,
-        "validate": 6.5,
-        "form": 0.9,
-        "document:repair-estimate.txt": 2.9,
-        "image:damage-left-side.svg": 3.8,
-        "agents": 3.9,
-        "store": 6.7,
-        "clauses": 2.0,
-        "decide": 0.2
+        "load": 68.1,
+        "validate": 18.8,
+        "form": 1.8,
+        "document:repair-estimate.txt": 7.0,
+        "image:damage-left-side.svg": 8.2,
+        "agents": 8.4,
+        "store": 9.5,
+        "clauses": 4.9,
+        "decide": 0.3
       },
       "llm_calls": 0,
       "tokens": 0,
@@ -72,16 +72,16 @@
   },
   "failure": null,
   "timings_ms": {
-    "runner_wall": 50.32225699869741,
-    "load": 25.5,
-    "validate": 6.5,
-    "form": 0.9,
-    "document:repair-estimate.txt": 2.9,
-    "image:damage-left-side.svg": 3.8,
-    "agents": 3.9,
-    "store": 6.7,
-    "clauses": 2.0,
-    "decide": 0.2
+    "runner_wall": 122.39594200218562,
+    "load": 68.1,
+    "validate": 18.8,
+    "form": 1.8,
+    "document:repair-estimate.txt": 7.0,
+    "image:damage-left-side.svg": 8.2,
+    "agents": 8.4,
+    "store": 9.5,
+    "clauses": 4.9,
+    "decide": 0.3
   },
   "llm_usage": {
     "calls": 0,

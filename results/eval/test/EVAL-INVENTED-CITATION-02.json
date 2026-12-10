@@ -1,0 +1,88 @@
+{
+  "case_id": "EVAL-INVENTED-CITATION-02",
+  "label": {
+    "base_claim_id": "CLM-SYN-001",
+    "scenario": "invented_citation",
+    "coverage_decision": "covered",
+    "route": "automatic",
+    "required_citations": [
+      "C-01",
+      "C-05"
+    ],
+    "fraud_label": false,
+    "expected_error_states": [
+      "citation_invalid"
+    ]
+  },
+  "decision": {
+    "claim_id": "EVAL-INVENTED-CITATION-02",
+    "coverage_decision": "covered",
+    "route": "automatic",
+    "fraud_score": 0.0,
+    "fraud_risk": "low",
+    "fraud_signals": [],
+    "eligible_amount_eur": 1737.0,
+    "citations": [
+      "C-01",
+      "C-05",
+      "ev-form-incident-date",
+      "ev-policy-period",
+      "ev-form-incident-type",
+      "ev-policy-coverage",
+      "ev-form-declared-amount",
+      "ev-policy-deductible",
+      "ev-form-description",
+      "ev-image-damage-left-side",
+      "ev-pdf-estimate-amount",
+      "ev-pdf-estimate-date",
+      "ev-pdf-estimate-zone"
+    ],
+    "missing_evidence": [],
+    "confidence": 0.5599999999999999,
+    "error_states": [
+      "citation_invalid"
+    ],
+    "explanation": "Le sinistre est couvert. Le montant admissible après déduction de la franchise est de 1 737,00 €. [C-01, C-05, ev-form-incident-date, ev-policy-period, ev-form-incident-type, ev-policy-coverage, ev-form-declared-amount, ev-policy-deductible, ev-form-description, ev-image-damage-left-side, ev-pdf-estimate-amount, ev-pdf-estimate-date, ev-pdf-estimate-zone]",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre sinistre est couvert. Le montant admissible après déduction de la franchise est de 1 737,00 €.\n\nCette décision s’appuie sur les dispositions de la police (C-01, C-05).\n\nCordialement,",
+    "trace": {
+      "timings_ms": {
+        "llm_explanation": 0.0,
+        "load": 64.0,
+        "validate": 17.5,
+        "form": 1.9,
+        "document:repair-estimate.txt": 7.0,
+        "image:damage-left-side.svg": 8.8,
+        "agents": 9.0,
+        "store": 15.9,
+        "clauses": 5.4,
+        "decide": 1.1
+      },
+      "llm_calls": 0,
+      "tokens": 0,
+      "est_cost_eur": 0.0
+    },
+    "needs_human_review": false,
+    "label": "COVERED"
+  },
+  "failure": null,
+  "timings_ms": {
+    "runner_wall": 124.77981299889507,
+    "load": 64.0,
+    "validate": 17.5,
+    "form": 1.9,
+    "document:repair-estimate.txt": 7.0,
+    "image:damage-left-side.svg": 8.8,
+    "agents": 9.0,
+    "store": 15.9,
+    "clauses": 5.4,
+    "decide": 1.1
+  },
+  "llm_usage": {
+    "calls": 0,
+    "tokens": 0,
+    "cost_eur": 0.0
+  },
+  "mock_explanation_calls": 2,
+  "model_mode": "mocked_explanation",
+  "missing_expected_errors": []
+}

@@ -28,18 +28,18 @@
       "invalid_input"
     ],
     "explanation": "Le dossier est transmis pour examen afin de vérifier les données du sinistre et de la police. [ev-form-incident-date]",
-    "letter_draft": "",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre dossier a été transmis pour examen.\n\nCordialement,",
     "trace": {
       "timings_ms": {
-        "load": 25.5,
-        "validate": 7.7,
-        "form": 1.3,
-        "document:repair-estimate.txt": 3.6,
-        "image:damage-left-side.svg": 4.6,
-        "agents": 4.7,
-        "store": 6.5,
-        "clauses": 2.6,
-        "decide": 0.2
+        "load": 108.3,
+        "validate": 18.6,
+        "form": 1.2,
+        "document:repair-estimate.txt": 6.3,
+        "image:damage-left-side.svg": 8.8,
+        "agents": 9.0,
+        "store": 9.2,
+        "clauses": 5.4,
+        "decide": 0.3
       },
       "llm_calls": 0,
       "tokens": 0,
@@ -50,16 +50,16 @@
   },
   "failure": null,
   "timings_ms": {
-    "runner_wall": 53.06407199896057,
-    "load": 25.5,
-    "validate": 7.7,
-    "form": 1.3,
-    "document:repair-estimate.txt": 3.6,
-    "image:damage-left-side.svg": 4.6,
-    "agents": 4.7,
-    "store": 6.5,
-    "clauses": 2.6,
-    "decide": 0.2
+    "runner_wall": 164.8507799982326,
+    "load": 108.3,
+    "validate": 18.6,
+    "form": 1.2,
+    "document:repair-estimate.txt": 6.3,
+    "image:damage-left-side.svg": 8.8,
+    "agents": 9.0,
+    "store": 9.2,
+    "clauses": 5.4,
+    "decide": 0.3
   },
   "llm_usage": {
     "calls": 0,

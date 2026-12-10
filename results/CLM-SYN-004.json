@@ -17,17 +17,17 @@
   "confidence": 1.0,
   "error_states": [],
   "explanation": "Le type de sinistre déclaré ne relève pas des garanties applicables. [C-02, ev-form-incident-type, ev-policy-coverage]",
-  "letter_draft": "",
+  "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre sinistre ne relève pas des garanties applicables.\n\nCette décision s’appuie sur les dispositions de la police (C-02 « Mechanical failure »).\n\nCordialement,",
   "trace": {
     "timings_ms": {
-      "load": 14.8,
-      "validate": 3.7,
-      "form": 0.8,
-      "document:repair-estimate.txt": 3.3,
-      "agents": 3.4,
-      "store": 8.2,
-      "clauses": 2.7,
-      "decide": 0.2
+      "load": 24.7,
+      "validate": 7.4,
+      "form": 4.5,
+      "document:repair-estimate.txt": 10.1,
+      "agents": 10.3,
+      "store": 13.2,
+      "clauses": 33.5,
+      "decide": 71.6
     },
     "llm_calls": 0,
     "tokens": 0,

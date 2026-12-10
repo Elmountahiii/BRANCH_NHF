@@ -1,0 +1,85 @@
+{
+  "case_id": "EVAL-BLANK-IMAGE-04",
+  "label": {
+    "base_claim_id": "CLM-SYN-001",
+    "scenario": "blank_image",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "required_citations": [
+      "C-03"
+    ],
+    "fraud_label": false,
+    "expected_error_states": [
+      "low_quality"
+    ]
+  },
+  "decision": {
+    "claim_id": "EVAL-BLANK-IMAGE-04",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_score": 0.0,
+    "fraud_risk": "unknown",
+    "fraud_signals": [],
+    "eligible_amount_eur": null,
+    "citations": [
+      "C-03",
+      "ev-form-incident-date",
+      "ev-policy-period",
+      "ev-form-incident-type",
+      "ev-policy-coverage",
+      "ev-form-declared-amount",
+      "ev-policy-deductible",
+      "ev-form-description",
+      "ev-pdf-estimate-amount"
+    ],
+    "missing_evidence": [
+      "damage_image"
+    ],
+    "confidence": 0.6336,
+    "error_states": [
+      "needs_human_review",
+      "low_quality"
+    ],
+    "explanation": "Le dossier est transmis pour examen. Pièces manquantes ou illisibles (photo des dommages). [C-03, ev-form-incident-date, ev-policy-period, ev-form-incident-type, ev-policy-coverage, ev-form-declared-amount, ev-policy-deductible, ev-form-description, ev-pdf-estimate-amount]",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre dossier a été transmis pour examen.\n\nCordialement,",
+    "trace": {
+      "timings_ms": {
+        "load": 69.2,
+        "validate": 18.6,
+        "form": 1.2,
+        "document:repair-estimate.txt": 6.7,
+        "image:blank.png": 8.0,
+        "agents": 8.2,
+        "store": 9.7,
+        "clauses": 5.4,
+        "decide": 0.3
+      },
+      "llm_calls": 0,
+      "tokens": 0,
+      "est_cost_eur": 0.0
+    },
+    "needs_human_review": true,
+    "label": "HUMAN_REVIEW"
+  },
+  "failure": null,
+  "timings_ms": {
+    "runner_wall": 123.76799299818231,
+    "load": 69.2,
+    "validate": 18.6,
+    "form": 1.2,
+    "document:repair-estimate.txt": 6.7,
+    "image:blank.png": 8.0,
+    "agents": 8.2,
+    "store": 9.7,
+    "clauses": 5.4,
+    "decide": 0.3
+  },
+  "llm_usage": {
+    "calls": 0,
+    "tokens": 0,
+    "cost_eur": 0.0
+  },
+  "mock_explanation_calls": 0,
+  "model_mode": "configured",
+  "missing_expected_errors": []
+}

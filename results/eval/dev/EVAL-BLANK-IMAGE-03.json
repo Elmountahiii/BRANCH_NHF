@@ -41,18 +41,18 @@
       "low_quality"
     ],
     "explanation": "Le dossier est transmis pour examen. Pièces manquantes ou illisibles (photo des dommages). [C-03, ev-form-incident-date, ev-policy-period, ev-form-incident-type, ev-policy-coverage, ev-form-declared-amount, ev-policy-deductible, ev-form-description, ev-pdf-estimate-amount]",
-    "letter_draft": "",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre dossier a été transmis pour examen.\n\nCordialement,",
     "trace": {
       "timings_ms": {
-        "load": 25.9,
-        "validate": 6.9,
-        "form": 1.1,
-        "document:repair-estimate.txt": 4.1,
-        "image:blank.png": 117.9,
-        "agents": 118.0,
-        "store": 7.0,
-        "clauses": 2.6,
-        "decide": 0.2
+        "load": 62.6,
+        "validate": 17.0,
+        "form": 1.8,
+        "document:repair-estimate.txt": 9.3,
+        "image:blank.png": 296.1,
+        "agents": 296.3,
+        "store": 31.9,
+        "clauses": 10.7,
+        "decide": 0.7
       },
       "llm_calls": 0,
       "tokens": 0,
@@ -63,16 +63,16 @@
   },
   "failure": null,
   "timings_ms": {
-    "runner_wall": 166.28314400077215,
-    "load": 25.9,
-    "validate": 6.9,
-    "form": 1.1,
-    "document:repair-estimate.txt": 4.1,
-    "image:blank.png": 117.9,
-    "agents": 118.0,
-    "store": 7.0,
-    "clauses": 2.6,
-    "decide": 0.2
+    "runner_wall": 434.18232499971054,
+    "load": 62.6,
+    "validate": 17.0,
+    "form": 1.8,
+    "document:repair-estimate.txt": 9.3,
+    "image:blank.png": 296.1,
+    "agents": 296.3,
+    "store": 31.9,
+    "clauses": 10.7,
+    "decide": 0.7
   },
   "llm_usage": {
     "calls": 0,

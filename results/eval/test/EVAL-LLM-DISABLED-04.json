@@ -1,0 +1,72 @@
+{
+  "case_id": "EVAL-LLM-DISABLED-04",
+  "label": {
+    "base_claim_id": "CLM-SYN-004",
+    "scenario": "llm_disabled",
+    "coverage_decision": "not_covered",
+    "route": "automatic",
+    "required_citations": [
+      "C-02"
+    ],
+    "fraud_label": false,
+    "expected_error_states": []
+  },
+  "decision": {
+    "claim_id": "EVAL-LLM-DISABLED-04",
+    "coverage_decision": "not_covered",
+    "route": "automatic",
+    "fraud_score": 0.0,
+    "fraud_risk": "low",
+    "fraud_signals": [],
+    "eligible_amount_eur": null,
+    "citations": [
+      "C-02",
+      "ev-form-incident-type",
+      "ev-policy-coverage"
+    ],
+    "missing_evidence": [
+      "damage_image"
+    ],
+    "confidence": 1.0,
+    "error_states": [],
+    "explanation": "Le type de sinistre déclaré ne relève pas des garanties applicables. [C-02, ev-form-incident-type, ev-policy-coverage]",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre sinistre ne relève pas des garanties applicables.\n\nCette décision s’appuie sur les dispositions de la police (C-02 « Mechanical failure »).\n\nCordialement,",
+    "trace": {
+      "timings_ms": {
+        "load": 46.2,
+        "validate": 11.1,
+        "form": 0.8,
+        "document:repair-estimate.txt": 6.6,
+        "agents": 6.8,
+        "store": 7.8,
+        "clauses": 5.1,
+        "decide": 0.2
+      },
+      "llm_calls": 0,
+      "tokens": 0,
+      "est_cost_eur": 0.0
+    },
+    "needs_human_review": false,
+    "label": "NOT_COVERED"
+  },
+  "failure": null,
+  "timings_ms": {
+    "runner_wall": 84.58746300311759,
+    "load": 46.2,
+    "validate": 11.1,
+    "form": 0.8,
+    "document:repair-estimate.txt": 6.6,
+    "agents": 6.8,
+    "store": 7.8,
+    "clauses": 5.1,
+    "decide": 0.2
+  },
+  "llm_usage": {
+    "calls": 0,
+    "tokens": 0,
+    "cost_eur": 0.0
+  },
+  "mock_explanation_calls": 0,
+  "model_mode": "disabled",
+  "missing_expected_errors": []
+}
