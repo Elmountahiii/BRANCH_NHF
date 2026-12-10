@@ -139,7 +139,7 @@ def get_audit(id: str, db: Session = Depends(session)):
 def get_file(claim_id: str, name: str):
     folder = claims.claim_dir(claim_id).resolve()
     path = (folder / name).resolve()
-    if path.parent != folder or not path.is_file() or name == "claim.json":
+    if path.parent != folder or not path.is_file() or name.lower() == "claim.json":
         raise claims.bad("file not found", 404)
     headers = {"X-Content-Type-Options": "nosniff"}
     if path.suffix.lower() != ".pdf":

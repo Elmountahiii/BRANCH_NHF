@@ -10,7 +10,7 @@ import threading
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile
-from sqlalchemy import update
+from sqlalchemy import func, update
 from sqlmodel import Session, select
 
 from vericlaim import config, orchestrator
@@ -23,6 +23,7 @@ from vericlaim.models import Claim, ErrorState
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")  # also keeps storage/<id> inside storage/
 SEED_IDS = [f"CLM-SYN-00{i}" for i in range(1, 5)]
 _pipeline_lock = threading.Lock()  # one run at a time: "llm=off" changes global settings
+_claim_creation_lock = threading.Lock()
 
 
 def bad(reason: str, status: int = 422) -> HTTPException:
@@ -121,20 +122,26 @@ def record(db: Session, claim: Claim, target, names: list[str], event: str, payl
     db.commit()
 
 
+def _claim_id_taken(db: Session, claim_id: str) -> bool:
+    # IDs that differ only by case can share one directory on Windows and macOS.
+    return db.exec(select(ClaimRow.id).where(func.lower(ClaimRow.id) == claim_id.lower())).first() is not None
+
+
 def seed(db: Session) -> None:
     """Load the 4 synthetic cases once; existing claims are left untouched."""
-    for claim_id in SEED_IDS:
-        if db.get(ClaimRow, claim_id):
-            continue
-        case = load_case(claim_id)
-        folder = claim_dir(claim_id)
-        folder.mkdir(parents=True, exist_ok=True)
-        names = []
-        for f in case.files:
-            if f.is_file():
-                shutil.copyfile(f, folder / f.name)
-                names.append(f.name)
-        record(db, case.claim, claim_id, names, "processed", {"origin": "synthetic_seed"})
+    with _claim_creation_lock:
+        for claim_id in SEED_IDS:
+            if _claim_id_taken(db, claim_id):
+                continue
+            case = load_case(claim_id)
+            folder = claim_dir(claim_id)
+            folder.mkdir(parents=True, exist_ok=True)
+            names = []
+            for f in case.files:
+                if f.is_file():
+                    shutil.copyfile(f, folder / f.name)
+                    names.append(f.name)
+            record(db, case.claim, claim_id, names, "processed", {"origin": "synthetic_seed"})
 
 
 def _read_upload(f: UploadFile, used: dict[str, bytes]) -> None:
@@ -152,6 +159,11 @@ def _read_upload(f: UploadFile, used: dict[str, bytes]) -> None:
 
 
 def create(db: Session, claim_json: str, files: list[UploadFile]) -> str:
+    with _claim_creation_lock:
+        return _create(db, claim_json, files)
+
+
+def _create(db: Session, claim_json: str, files: list[UploadFile]) -> str:
     try:
         raw = json.loads(claim_json)
     except json.JSONDecodeError as e:
@@ -161,7 +173,7 @@ def create(db: Session, claim_json: str, files: list[UploadFile]) -> str:
     claim_id = raw.get("claim_id")
     if not isinstance(claim_id, str) or not ID_RE.match(claim_id):
         raise bad("claim_id is required (letters, digits, '-' or '_', max 64)")
-    if db.get(ClaimRow, claim_id):
+    if _claim_id_taken(db, claim_id):
         raise bad(f"claim {claim_id} already exists", 409)
     if len(files) > config.MAX_UPLOAD_FILES:
         raise bad(f"too many files (max {config.MAX_UPLOAD_FILES})")

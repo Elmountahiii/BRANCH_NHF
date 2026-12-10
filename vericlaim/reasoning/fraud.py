@@ -23,6 +23,8 @@ _COMPARISONS = {
 def _date(value: object) -> date | None:
     if not isinstance(value, str):
         return None
+    if value.endswith("Z"):
+        value = value[:-1] + "+00:00"  # Python 3.10 requires an explicit UTC offset.
     try:
         return datetime.fromisoformat(value).date()
     except ValueError:

@@ -6,7 +6,7 @@ Les jeux de développement et de test figé contiennent respectivement 20 et 40 
 
 ## Extraction et décision
 
-Les vérifications de YOLO sur une photo de dommage et de Tesseract sur un devis scanné démontrent que ces chemins d’extraction s’exécutent. Leur précision sur un corpus représentatif est non mesurée. Les poids YOLO et le moteur Tesseract sont des prérequis locaux pour ces deux vérifications. Les contrôles de cohérence orientent les dossiers litigieux vers un gestionnaire. La performance du score de risque sur des dossiers réels est non mesurée. [Reproduction des vérifications](../../README.md#reproduire-la-démonstration-et-lévaluation)
+Les vérifications de YOLO sur une photo de dommage et de Tesseract sur un devis scanné démontrent que ces chemins d’extraction s’exécutent. Leur précision sur un corpus représentatif est non mesurée. Les poids YOLO et le moteur Tesseract sont des prérequis locaux pour ces deux vérifications. La validation VehiDE consignée par l’équipe contient des véhicules endommagés. Le taux de fausses alertes sur véhicules intacts est non mesuré. Les contrôles de cohérence orientent les dossiers litigieux vers un gestionnaire. La performance du score de risque sur des dossiers réels est non mesurée. [Reproduction des vérifications](../../README.md#reproduire-la-démonstration-et-lévaluation) · [Évaluation du détecteur](../../results/damage-model-eval.json)
 
 ## Citations et intervention humaine
 

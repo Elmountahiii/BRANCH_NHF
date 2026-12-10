@@ -51,7 +51,17 @@ def test_upload_then_list_and_filter():
     r = _post(CLAIM, ["damage-left-side.svg", "repair-estimate.txt"])
     assert r.status_code == 200 and r.json()["claim_id"] == "CLM-API-001"
     assert _post(CLAIM).status_code == 409
+    assert _post({**CLAIM, "claim_id": "clm-api-001"}).status_code == 409
     assert [s["claim_id"] for s in client.get("/api/claims?q=api").json()] == ["CLM-API-001"]
+
+
+def test_seed_preserves_existing_claim_with_case_variant_id():
+    claim_id = "clm-syn-001"
+    assert _post({**CLAIM, "claim_id": claim_id}, ["repair-estimate.txt"]).status_code == 200
+    seeded = client.post("/api/claims/seed").json()
+    assert {claim["claim_id"] for claim in seeded} == {claim_id, "CLM-SYN-002", "CLM-SYN-003", "CLM-SYN-004"}
+    detail = client.get(f"/api/claims/{claim_id}").json()
+    assert [attachment["name"] for attachment in detail["attachments"]] == ["repair-estimate.txt"]
 
 
 def test_upload_using_demo_id_keeps_low_confidence():
@@ -77,6 +87,15 @@ def test_bad_upload_and_unknown_ids():
     assert r.status_code == 422
     assert client.get("/api/claims/CLM-NOPE").status_code == 404
     assert client.get("/api/files/CLM-NOPE/x.svg").status_code == 404
+
+
+def test_claim_metadata_file_is_private_regardless_of_case():
+    assert _post(CLAIM).status_code == 200
+    claim_id = CLAIM["claim_id"]
+    metadata = config.STORAGE_DIR / claim_id / "claim.json"
+    assert client.get(f"/api/files/{claim_id}/{metadata.name}").status_code == 404
+    renamed = metadata.rename(metadata.with_name("CLAIM.JSON"))
+    assert client.get(f"/api/files/{claim_id}/{renamed.name}").status_code == 404
 
 
 def test_review_rules_and_append_only_audit():

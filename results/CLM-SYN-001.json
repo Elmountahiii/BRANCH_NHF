@@ -1,12 +1,14 @@
 {
   "claim_id": "CLM-SYN-001",
-  "coverage_decision": "undetermined",
-  "route": "human_review",
+  "coverage_decision": "covered",
+  "route": "automatic",
   "fraud_score": 0.0,
   "fraud_risk": "low",
   "fraud_signals": [],
-  "eligible_amount_eur": null,
+  "eligible_amount_eur": 1550.0,
   "citations": [
+    "C-01",
+    "C-05",
     "ev-form-incident-date",
     "ev-policy-period",
     "ev-form-incident-type",
@@ -20,28 +22,26 @@
     "ev-pdf-estimate-zone"
   ],
   "missing_evidence": [],
-  "confidence": 0.48,
-  "error_states": [
-    "low_quality"
-  ],
-  "explanation": "Le dossier est transmis pour examen afin de confirmer les éléments dont la fiabilité est insuffisante. [ev-form-incident-date, ev-policy-period, ev-form-incident-type, ev-policy-coverage, ev-form-declared-amount, ev-policy-deductible, ev-form-description, ev-image-damage-left-side, ev-pdf-estimate-amount, ev-pdf-estimate-date, ev-pdf-estimate-zone]",
-  "letter_draft": "",
+  "confidence": 0.9,
+  "error_states": [],
+  "explanation": "Le sinistre est couvert. Le montant admissible après déduction de la franchise est de 1 550,00 €. [C-01, C-05, ev-form-incident-date, ev-policy-period, ev-form-incident-type, ev-policy-coverage, ev-form-declared-amount, ev-policy-deductible, ev-form-description, ev-image-damage-left-side, ev-pdf-estimate-amount, ev-pdf-estimate-date, ev-pdf-estimate-zone]",
+  "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre sinistre est couvert. Le montant admissible après déduction de la franchise est de 1 550,00 €.\n\nCette décision s’appuie sur les dispositions de la police (C-01, C-05).\n\nCordialement,",
   "trace": {
     "timings_ms": {
-      "load": 27.1,
-      "validate": 6.1,
-      "form": 10.6,
-      "image:damage-left-side.svg": 15.5,
-      "document:repair-estimate.txt": 17.7,
-      "agents": 18.2,
-      "store": 14.7,
-      "clauses": 25.0,
-      "decide": 49.6
+      "load": 0.8,
+      "validate": 0.1,
+      "form": 1.6,
+      "image:damage-left-side.svg": 0.9,
+      "document:repair-estimate.txt": 11.3,
+      "agents": 13.0,
+      "store": 3.2,
+      "clauses": 0.9,
+      "decide": 7.0
     },
     "llm_calls": 0,
     "tokens": 0,
     "est_cost_eur": 0.0
   },
-  "needs_human_review": true,
-  "label": "HUMAN_REVIEW"
+  "needs_human_review": false,
+  "label": "COVERED"
 }
