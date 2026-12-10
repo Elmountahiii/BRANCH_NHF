@@ -30,6 +30,16 @@ def _date(value: object) -> date | None:
         return None
 
 
+def _reuse_signals(store: EvidenceStore) -> list[FraudSignal]:
+    reused = [e for e in store.evidences if e.attributes.get("also_used_in")]
+    if not reused:
+        return []
+    others = ", ".join(sorted({str(e.attributes["also_used_in"]) for e in reused}))
+    return [FraudSignal(code="photo_reused", weight=config.PHOTO_REUSED_WEIGHT,
+                        evidence_ids=[e.evidence_id for e in reused],
+                        text=f"Une photo jointe figure déjà dans un autre dossier ({others}).")]
+
+
 def _timing_signals(store: EvidenceStore) -> list[FraudSignal]:
     incident = store.get("ev-form-incident-date")
     if incident is None or (incident_date := _date(incident.attributes.get("incident_date"))) is None:
@@ -80,7 +90,7 @@ def score(store: EvidenceStore, checks: Iterable[Check]) -> tuple[float, Risk, l
             code=check.code, weight=weight, evidence_ids=check.evidence_ids, text=text,
         )
 
-    signals = [*comparisons.values(), *_timing_signals(store)]
+    signals = [*comparisons.values(), *_reuse_signals(store), *_timing_signals(store)]
     value = round(1.0 - prod(1 - signal.weight for signal in signals), 2)
     risk: Risk = "low"
     if missing_evidence:

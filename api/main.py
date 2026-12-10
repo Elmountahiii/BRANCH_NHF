@@ -6,12 +6,12 @@ from collections import Counter
 from collections.abc import Iterator
 from typing import Literal
 
-from fastapi import Depends, FastAPI, File, Form, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from sqlmodel import Session, select
 
-from api import claims
+from api import auth, claims, notify
 from vericlaim import config
 from vericlaim.api_models import (AuditEvent, ClaimDetail, ClaimSummary, Clause, Health, Metrics, ReviewAction,
                                   Risk, Status)
@@ -24,7 +24,11 @@ TOTAL_STEPS = ("load", "validate", "agents", "store", "clauses", "decide")  # pe
 
 app = FastAPI(title="VeriClaim", version=VERSION)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["GET", "POST"],
-                   allow_headers=["*"])
+                   allow_headers=["*"], allow_credentials=True)
+app.include_router(auth.router)
+signed_in = [Depends(auth.current_user)]
+staff_only = [Depends(auth.staff)]
+reviewer_only = [Depends(auth.reviewer)]
 
 
 def session() -> Iterator[Session]:
@@ -32,9 +36,26 @@ def session() -> Iterator[Session]:
         yield db
 
 
-def _all(db: Session) -> list[tuple[ClaimSummary, dict]]:
+def _mine(db: Session, claim_id: str, user: auth.User | None) -> None:
+    """A client reaches only their own claims; anything else does not exist for them."""
+    if user and user.role == "client" and claims.owner_of(claims.get_row(db, claim_id)) != user.name:
+        raise claims.bad(f"unknown claim {claim_id}", 404)
+
+
+def _client_name(user: auth.User | None) -> str | None:
+    return user.name if user and user.role == "client" else None
+
+
+def _public(summary: ClaimSummary) -> ClaimSummary:
+    route = Route.human_review if summary.route == Route.fraud_review else summary.route
+    return summary.model_copy(update={"route": route, "fraud_score": 0.0, "fraud_risk": "unknown"})
+
+
+def _all(db: Session, owner: str | None = None) -> list[tuple[ClaimSummary, dict]]:
     out = []
     for row in db.exec(select(ClaimRow)).all():
+        if owner and claims.owner_of(row) != owner:
+            continue
         run = claims.latest_run(db, row.id)
         out.append((claims.summary(row, run), json.loads(run.decision_json)))
     return out
@@ -48,8 +69,10 @@ def health():
 @app.get("/api/claims", response_model=list[ClaimSummary], operation_id="listClaims")
 def list_claims(status: Status | None = None, route: Route | None = None, risk: Risk | None = None,
                 q: str | None = None, sort: Literal["waiting", "created", "score"] | None = None,
-                db: Session = Depends(session)):
-    rows = [s for s, _ in _all(db)
+                db: Session = Depends(session), user: auth.User | None = Depends(auth.current_user)):
+    mine = _client_name(user)
+    rows = [_public(s) if mine else s for s, _ in _all(db, mine)]
+    rows = [s for s in rows
             if (not status or s.status == status) and (not route or s.route == route)
             and (not risk or s.fraud_risk == risk)
             and (not q or q.lower() in f"{s.claim_id} {s.policy_id}".lower())]
@@ -63,24 +86,28 @@ def list_claims(status: Status | None = None, route: Route | None = None, risk: 
 
 
 @app.post("/api/claims", response_model=ClaimSummary, operation_id="createClaim")
-def create_claim(claim: str = Form(...), files: list[UploadFile] = File(default_factory=list),
-                 db: Session = Depends(session)):
-    claim_id = claims.create(db, claim, files)
-    return claims.summary(claims.get_row(db, claim_id), claims.latest_run(db, claim_id))
+def create_claim(tasks: BackgroundTasks, claim: str = Form(...), files: list[UploadFile] = File(default_factory=list),
+                 db: Session = Depends(session), user: auth.User | None = Depends(auth.current_user)):
+    claim_id = claims.create(db, claim, files, owner=user.name if user else None)
+    notify.received(db, tasks, claim_id)
+    summary = claims.summary(claims.get_row(db, claim_id), claims.latest_run(db, claim_id))
+    return _public(summary) if _client_name(user) else summary
 
 
-@app.post("/api/claims/seed", response_model=list[ClaimSummary], operation_id="seedClaims")
+@app.post("/api/claims/seed", response_model=list[ClaimSummary], operation_id="seedClaims", dependencies=reviewer_only)
 def seed_claims(db: Session = Depends(session)):
     claims.seed(db)
     return [s for s, _ in _all(db)]
 
 
 @app.get("/api/claims/{id}", response_model=ClaimDetail, operation_id="getClaim")
-def get_claim(id: str, db: Session = Depends(session)):
-    return claims.detail(db, id)
+def get_claim(id: str, db: Session = Depends(session), user: auth.User | None = Depends(auth.current_user)):
+    _mine(db, id, user)
+    detail = claims.detail(db, id)
+    return claims.for_client(detail) if _client_name(user) else detail
 
 
-@app.post("/api/claims/{id}/reprocess", response_model=ClaimDetail, operation_id="reprocessClaim")
+@app.post("/api/claims/{id}/reprocess", response_model=ClaimDetail, operation_id="reprocessClaim", dependencies=reviewer_only)
 def reprocess_claim(id: str, drop: Literal["estimate", "image"] | None = None, llm: Literal["off"] | None = None,
                     db: Session = Depends(session)):
     claims.reprocess(db, id, drop, llm == "off")
@@ -88,9 +115,14 @@ def reprocess_claim(id: str, drop: Literal["estimate", "image"] | None = None, l
 
 
 @app.post("/api/claims/{id}/review", response_model=AuditEvent, operation_id="reviewClaim")
-def review_claim(id: str, body: ReviewAction, db: Session = Depends(session)):
+def review_claim(id: str, body: ReviewAction, tasks: BackgroundTasks, db: Session = Depends(session),
+                 user: auth.User | None = Depends(auth.reviewer)):
+    if user:  # the audit trail names the signed-in account, not what the browser typed
+        body = body.model_copy(update={"reviewer": user.name})
     with claims.write_lock:
-        return _review(db, id, body)
+        event = _review(db, id, body)
+    notify.reviewed(db, tasks, id, body.action, (body.reason or "").strip())
+    return event
 
 
 def _review(db: Session, id: str, body: ReviewAction) -> AuditEvent:
@@ -123,14 +155,16 @@ def _review(db: Session, id: str, body: ReviewAction) -> AuditEvent:
     return claims.to_event(event)
 
 
-@app.get("/api/claims/{id}/audit", response_model=list[AuditEvent], operation_id="getAudit")
+@app.get("/api/claims/{id}/audit", response_model=list[AuditEvent], operation_id="getAudit", dependencies=staff_only)
 def get_audit(id: str, db: Session = Depends(session)):
     claims.get_row(db, id)
     return claims.audit_trail(db, id)
 
 
 @app.get("/api/files/{claim_id}/{name}", operation_id="getFile", response_class=FileResponse)
-def get_file(claim_id: str, name: str):
+def get_file(claim_id: str, name: str, db: Session = Depends(session),
+             user: auth.User | None = Depends(auth.current_user)):
+    _mine(db, claim_id, user)
     folder = claims.claim_dir(claim_id).resolve()
     path = (folder / name).resolve()
     if path.parent != folder or not path.is_file() or name.lower() == "claim.json":
@@ -141,12 +175,12 @@ def get_file(claim_id: str, name: str):
     return FileResponse(path, headers=headers)
 
 
-@app.get("/api/clauses", response_model=list[Clause], operation_id="listClauses")
+@app.get("/api/clauses", response_model=list[Clause], operation_id="listClauses", dependencies=signed_in)
 def list_clauses():
     return [Clause(id=c.id, title=c.title, text=c.text) for c in load_clauses().values()]
 
 
-@app.get("/api/metrics", response_model=Metrics, operation_id="getMetrics")
+@app.get("/api/metrics", response_model=Metrics, operation_id="getMetrics", dependencies=staff_only)
 def metrics(db: Session = Depends(session)):
     rows = _all(db)
     total = len(rows)

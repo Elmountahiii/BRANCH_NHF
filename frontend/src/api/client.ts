@@ -28,11 +28,12 @@ function fail(status: number, message: string): never {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response
   try {
-    res = await fetch(`${BASE_URL}${path}`, init)
+    res = await fetch(`${BASE_URL}${path}`, { ...init, credentials: 'include' })
   } catch {
     return fail(0, 'API injoignable')
   }
   const body: unknown = await res.json().catch(() => null)
+  if (res.status === 401) window.dispatchEvent(new Event('vericlaim:unauthorized'))
   if (!res.ok) return fail(res.status, errorMessage(body, `Erreur ${res.status}`))
   return body as T
 }

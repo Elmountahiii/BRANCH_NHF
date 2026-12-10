@@ -3,10 +3,19 @@ import { parseAmount } from '@/components/review/validate'
 
 export const INCIDENT_TYPES = ['collision', 'theft', 'glass', 'mechanical_failure'] as const
 
+export const PHOTO_ZONES = ['avant', 'avant gauche', 'avant droit', 'arriere', 'arriere gauche', 'arriere droit',
+  'lateral gauche', 'lateral droit', 'moteur'] as const
+
+/** Local date as yyyy-mm-dd. */
+function today(): string {
+  const now = new Date()
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
+}
+
 /** Same rules as the backend: amount > 0, ISO date, required description and policy. */
 export const claimSchema = z.object({
   policy_id: z.string().trim().min(1, 'Numéro de police obligatoire'),
-  date: z.iso.date('Date obligatoire'),
+  date: z.iso.date('Date obligatoire').refine((v) => v <= today(), 'La date ne peut pas être dans le futur'),
   type: z.enum(INCIDENT_TYPES, 'Type de sinistre obligatoire'),
   description: z.string().trim().min(1, 'Description obligatoire'),
   amount: z.string().refine((v) => (parseAmount(v) ?? 0) > 0, 'Montant supérieur à 0 (2 décimales maximum)'),

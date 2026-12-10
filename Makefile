@@ -79,3 +79,19 @@ clean:  ## remove caches
 
 distclean: clean  ## also remove the venv and node_modules
 	rm -rf $(VENV) frontend/node_modules
+
+# ---- Docker ----
+.PHONY: docker-up docker-down docker-user
+COMPOSE := docker compose --env-file .env.docker
+
+.env.docker:  ## random secrets for the containers (git-ignored)
+	@python3 tools/docker_env.py
+
+docker-up: .env.docker  ## build and start everything: app :8080, emails :8025
+	$(COMPOSE) up -d --build
+
+docker-down:  ## stop the containers (data is kept)
+	$(COMPOSE) down
+
+docker-user: .env.docker  ## create a staff account: make docker-user NAME=you ROLE=reviewer
+	$(COMPOSE) exec api python -m tools.add_user $(NAME) $(ROLE)

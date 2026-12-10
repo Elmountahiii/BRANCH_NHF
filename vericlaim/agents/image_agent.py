@@ -55,12 +55,15 @@ def _severity_from_ratio(ratio: float) -> str:
 
 
 def _make_evidence(path: Path, backend: str, confidence: float, damage: bool, severity: str,
-                   types: list[str] | None = None, zone: str | None = None) -> Evidence:
+                   types: list[str] | None = None, zone: str | None = None,
+                   boxes: list[dict] | None = None) -> Evidence:
     attrs: dict = {"damage_detected": damage, "severity": severity if damage else "none", "backend": backend}
     if types:
         attrs["damage_types"] = types
     if zone:
         attrs["zone"] = zone
+    if boxes:
+        attrs["boxes"] = boxes
     if damage:
         claim = f"L'image montre un dommage ({attrs['severity']})"
         claim += f" sur la zone {zone}." if zone else "."
@@ -114,7 +117,11 @@ def _run_yolo(path: Path) -> Evidence | None:
         if res.masks is not None:
             union = res.masks.data.any(dim=0)
             ratio = float(union.float().mean())
-        return _make_evidence(path, "yolo", round(max(confs), 2), True, _severity_from_ratio(ratio), names)
+        boxes = [{"label": CLASS_FR.get(model.names[int(c)], str(model.names[int(c)])), "confidence": round(conf, 2),
+                  "box": [round(float(v), 4) for v in xyxy]}  # x1, y1, x2, y2 as fractions of the photo
+                 for c, conf, xyxy in zip(res.boxes.cls, confs, res.boxes.xyxyn)]
+        return _make_evidence(path, "yolo", round(max(confs), 2), True, _severity_from_ratio(ratio), names,
+                              boxes=boxes)
     except Exception:
         return None
 

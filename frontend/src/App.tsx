@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AppLayout } from '@/components/AppLayout'
+import { AuthGate } from '@/components/AuthGate'
 import AnalyticsPage from '@/pages/AnalyticsPage'
 import ClausesPage from '@/pages/ClausesPage'
 import NewClaimPage from '@/pages/NewClaimPage'
@@ -10,7 +11,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<AppLayout />}>
+        <Route element={<AuthGate><AppLayout /></AuthGate>}>
           <Route index element={<QueuePage />} />
           <Route path="claims/new" element={<NewClaimPage />} />
           <Route path="claims/:id" element={<WorkspacePage />} />

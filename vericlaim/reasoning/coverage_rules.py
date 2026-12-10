@@ -123,6 +123,12 @@ def apply_rules(
            if evidence_id in records):
         return finish(CoverageDecision.undetermined, Route.human_review, used, error=ErrorState.low_quality)
 
+    photos = [e for e in records.values() if isinstance(e.attributes.get("damage_detected"), bool)
+              and e.source_type == "image"]
+    if kind in config.DAMAGE_PHOTO_REQUIRED_TYPES and not any(e.attributes["damage_detected"] for e in photos):
+        used.extend(e.evidence_id for e in photos)
+        return finish(CoverageDecision.undetermined, Route.human_review, used, error=ErrorState.needs_human_review)
+
     amount = float(max(0, estimate - deductible))
     return finish(
         CoverageDecision.covered, Route.automatic, used, clauses=("C-01", "C-05"), amount=amount,

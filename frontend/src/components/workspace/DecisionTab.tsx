@@ -5,7 +5,7 @@ import { TONES } from '@/components/status/tones'
 import { missingLabel } from '@/lib/labels'
 import { matchedRule } from '@/lib/rule'
 
-export function DecisionTab({ decision: d, sources }: { decision: Decision; sources: Sources }) {
+export function DecisionTab({ decision: d, sources, client = false }: { decision: Decision; sources: Sources; client?: boolean }) {
   const rule = matchedRule(d)
   return (
     <div className="space-y-4 text-sm">
@@ -16,12 +16,14 @@ export function DecisionTab({ decision: d, sources }: { decision: Decision; sour
       )}
       <section>
         <h2 className="font-medium">Explication</h2>
-        <p>{d.explanation || 'Aucune explication disponible.'}</p>
+        {/* the stored text names its sources inline; here they are listed below as chips */}
+        <p>{d.explanation.replace(/\s*\[[^\]]*(ev-|C-)[^\]]*\]/g, '') || 'Aucune explication disponible.'}</p>
       </section>
       <section>
         <h2 className="font-medium">Règle appliquée</h2>
         <p>{rule ?? 'Non précisée'}</p>
       </section>
+      {!client && (
       <section className="space-y-1">
         <h2 className="font-medium">Sources citées</h2>
         <div className="flex flex-wrap gap-1.5">
@@ -29,7 +31,8 @@ export function DecisionTab({ decision: d, sources }: { decision: Decision; sour
           {d.citations.map((id) => <CitationChip key={id} id={id} sources={sources} />)}
         </div>
       </section>
-      <ConfidenceBar value={d.confidence} label="Confiance de la décision" />
+      )}
+      {!client && <ConfidenceBar value={d.confidence} label="Confiance de la décision" />}
     </div>
   )
 }

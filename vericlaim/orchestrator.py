@@ -9,6 +9,7 @@ decide() receives only the EvidenceStore and clause texts, never file paths or r
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import sys
 import time
@@ -59,8 +60,24 @@ def _load(target: str):
     return load_case(target), target
 
 
-async def collect(target: str | Path) -> Collected:
-    """target = claim id (claims.json) or a claim folder. Never raises."""
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _annotate(ev: Evidence, path: Path, zones: dict[str, str], known_images: dict[str, str]) -> None:
+    """Add what the file alone cannot say: the zone the user chose, and reuse in another claim."""
+    if zone := zones.get(path.name):
+        ev.attributes.update(zone=zone, zone_source="declared")
+    if other := known_images.get(_sha256(path)):
+        ev.attributes["also_used_in"] = other
+
+
+async def collect(target: str | Path, zones: dict[str, str] | None = None,
+                  known_images: dict[str, str] | None = None) -> Collected:
+    """target = claim id (claims.json) or a claim folder. Never raises.
+
+    zones: file name -> zone chosen for that photo. known_images: sha256 -> claim id that already holds it.
+    """
     timings: dict[str, float] = {}
     states: list[ErrorState] = []
     t0 = time.perf_counter()
@@ -78,7 +95,7 @@ async def collect(target: str | Path) -> Collected:
     timings["validate"] = round((time.perf_counter() - t0) * 1000, 1)
 
     # fan out: one task per usable file + the form agent
-    jobs: list[tuple[str, str, object]] = []  # (kind, label, coroutine)
+    jobs: list[tuple[str, Path, object]] = []  # (kind, path, coroutine)
     missing_files = 0
     for f in result.files:
         if not f.is_file():
@@ -86,9 +103,9 @@ async def collect(target: str | Path) -> Collected:
             continue
         kind = classify_attachment(f)
         if kind == "estimate":
-            jobs.append(("estimate", f.name, _guarded(f"document:{f.name}", document_agent.run, f, timings=timings)))
+            jobs.append(("estimate", f, _guarded(f"document:{f.name}", document_agent.run, f, timings=timings)))
         elif kind == "image":
-            jobs.append(("image", f.name, _guarded(f"image:{f.name}", image_agent.run, f, timings=timings)))
+            jobs.append(("image", f, _guarded(f"image:{f.name}", image_agent.run, f, timings=timings)))
     form_job = _guarded("form", form_agent.run, result.claim, result.policy,
                         result.claim_ref, result.policy_ref, timings=timings)
     t0 = time.perf_counter()
@@ -100,7 +117,7 @@ async def collect(target: str | Path) -> Collected:
     evidences += form_out or []
     _add(states, form_err)
     has_image = has_estimate = False
-    for (kind, _label, _), (out, errs) in zip(jobs, outs[1:]):
+    for (kind, path, _), (out, errs) in zip(jobs, outs[1:]):
         _add(states, errs)
         if out is None:
             continue
@@ -108,6 +125,7 @@ async def collect(target: str | Path) -> Collected:
             ev, errs = out
             _add(states, errs)
             if ev is not None:
+                _annotate(ev, path, zones or {}, known_images or {})
                 evidences.append(ev)
                 has_image = True
         else:  # document_agent returns (list[Evidence], errors)
@@ -167,10 +185,10 @@ def _decide(store: EvidenceStore, clauses: dict[str, str]) -> Decision:
         return d
 
 
-async def process_full_async(target: str | Path) -> tuple[Decision, EvidenceStore]:
+async def process_full_async(target: str | Path, **context) -> tuple[Decision, EvidenceStore]:
     """Decision plus the EvidenceStore it was based on (for the UI / audits)."""
     try:
-        c = await collect(target)
+        c = await collect(target, **context)
     except Exception:  # last resort: collect() is not supposed to raise
         empty = EvidenceStore(claim_id=str(target), evidences=[])
         d = _stub_decide(empty, {})
@@ -208,8 +226,8 @@ def process(target: str | Path) -> Decision:
     return asyncio.run(process_async(target))
 
 
-def process_full(target: str | Path) -> tuple[Decision, EvidenceStore]:
-    return asyncio.run(process_full_async(target))
+def process_full(target: str | Path, **context) -> tuple[Decision, EvidenceStore]:
+    return asyncio.run(process_full_async(target, **context))
 
 
 def write_result(decision: Decision) -> Path:

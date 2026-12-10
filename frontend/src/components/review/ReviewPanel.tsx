@@ -7,16 +7,28 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { useReview } from '@/hooks/useReview'
+import { useSession } from '@/lib/session'
 
 type Form = 'override' | 'request_documents'
 
 export function ReviewPanel({ claimId, closed }: { claimId: string; closed: boolean }) {
-  const [reviewer, setReviewer] = useState('')
+  const [typed, setReviewer] = useState('')
+  const user = useSession().data?.user
+  const reviewer = user?.name ?? typed // the API records the signed-in name
   const [form, setForm] = useState<Form | null>(null)
   const review = useReview(claimId)
   const name = reviewer.trim()
   const disabled = closed || !name || review.isPending
   const submit = (action: ReviewAction) => review.mutate(action, { onSuccess: () => setForm(null) })
+
+  if (user?.role === 'agent') {
+    return (
+      <Card size="sm">
+        <CardHeader><CardTitle>Revue</CardTitle></CardHeader>
+        <CardContent><p className="text-sm text-muted-foreground">Réservé aux réviseurs.</p></CardContent>
+      </Card>
+    )
+  }
 
   return (
     <Card size="sm">
@@ -25,7 +37,7 @@ export function ReviewPanel({ claimId, closed }: { claimId: string; closed: bool
         {closed ? (
           <p className="text-sm text-muted-foreground">Dossier clos : aucune action possible.</p>
         ) : (
-          <Input aria-label="Votre nom" placeholder="Votre nom (obligatoire)" value={reviewer} onChange={(e) => setReviewer(e.target.value)} />
+          <Input aria-label="Votre nom" placeholder="Votre nom (obligatoire)" value={reviewer} disabled={!!user} onChange={(e) => setReviewer(e.target.value)} />
         )}
         <Button className="w-full" disabled={disabled} onClick={() => submit({ action: 'confirm', reviewer: name, final_decision: null })}>
           Confirmer la décision

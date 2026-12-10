@@ -27,7 +27,9 @@ class _Explanation(BaseModel):
     explanation: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
-def _template(decision: Decision) -> str:
+def _template(decision: Decision, store: EvidenceStore) -> str:
+    flags = [e.attributes["damage_detected"] for e in store.evidences
+             if e.source_type == "image" and isinstance(e.attributes.get("damage_detected"), bool)]
     if decision.coverage_decision == CoverageDecision.covered:
         amount = f"{decision.eligible_amount_eur:,.2f}".replace(",", "\u202f").replace(".", ",")
         text = f"Le sinistre est couvert. Le montant admissible après déduction de la franchise est de {amount} €."
@@ -43,6 +45,8 @@ def _template(decision: Decision) -> str:
     elif decision.missing_evidence:
         missing = ", ".join(_EVIDENCE_NAMES[label] for label in decision.missing_evidence)
         text = f"Le dossier est transmis pour examen. Pièces manquantes ou illisibles ({missing})."
+    elif decision.route == Route.human_review and flags and not any(flags):
+        text = "Le dossier est transmis pour examen : aucun dommage n'a été détecté sur les photos jointes."
     elif decision.route == Route.fraud_review:
         text = "Le dossier est transmis pour examen afin de clarifier les écarts relevés dans les pièces citées."
     else:
@@ -116,10 +120,10 @@ def decide(store: EvidenceStore, clauses: Mapping[str, Clause]) -> Decision:
         decision.route = Route.human_review
         decision.eligible_amount_eur = None
         decision.citations = [citation for citation in decision.citations if citation not in invalid]
-        decision.explanation = _template(decision)
+        decision.explanation = _template(decision, store)
         return decision
 
-    decision.explanation = _template(decision)
+    decision.explanation = _template(decision, store)
     if config.LLM_MODEL and decision.citations:
         _explain(decision, store, clauses)
     return decision

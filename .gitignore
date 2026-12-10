@@ -39,3 +39,4 @@ participants-email-list*.txt
 
 # API database and uploaded claim files
 storage/
+.env.docker
