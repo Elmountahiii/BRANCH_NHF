@@ -46,6 +46,7 @@ function fromCase(c: MockCase): ClaimDetail {
   }
   return {
     claim, store: c.store, decision: c.decision, attachments: c.attachments,
+    final_decision: null, final_amount_eur: null,
     summary: summarize(claim, c.decision, CREATED_AT), audit: [audit(claim.claim_id, 'processed')],
   }
 }
@@ -86,6 +87,7 @@ export const mockApi: Api = {
     const d = decision(claim.claim_id, { explanation: 'Mode démo : aucun pipeline exécuté, revue humaine.' })
     const detail: ClaimDetail = {
       claim, decision: d, summary: summarize(claim, d, new Date().toISOString()),
+      final_decision: null, final_amount_eur: null,
       store: { claim_id: claim.claim_id, domain: 'auto', evidences: [], fraud: { score: 0, signals: [] }, consistency: { status: 'consistent', issues: [] } },
       attachments: files.map((f) => ({
         name: f.name, url: URL.createObjectURL(f),
@@ -103,6 +105,7 @@ export const mockApi: Api = {
   getClaim: async (id) => delay(find(id)),
   reprocessClaim: async (id, { drop, llm }) => {
     const current = find(id)
+    if (current.summary.status === 'closed') throw new ApiError(409, 'Le dossier est clos')
     const original = MOCK_CASES.find((c) => c.store.claim_id === id)
     const base = original ? fromCase(original) : current
     const evidences = base.store.evidences.filter(
@@ -123,10 +126,33 @@ export const mockApi: Api = {
   },
   reviewClaim: async (id, action) => {
     const detail = find(id)
+    if (detail.summary.status === 'closed') throw new ApiError(409, 'Le dossier est clos')
+    const reviewer = action.reviewer.trim()
+    const reason = action.reason?.trim() ?? ''
+    if (!reviewer) throw new ApiError(422, 'Le nom du gestionnaire est obligatoire')
+    if (action.action !== 'confirm' && reason.length < 10) throw new ApiError(422, 'Le motif doit contenir au moins 10 caractères')
+
+    const payload: AuditEvent['payload'] = { action: action.action, reviewer }
+    if (reason) payload.reason = reason
+    if (action.action === 'request_documents') {
+      detail.summary = { ...detail.summary, status: 'in_review', waiting_since: detail.summary.created_at }
+    } else {
+      const confirm = action.action === 'confirm'
+      const final = confirm ? detail.decision.coverage_decision : action.final_decision
+      if (final !== 'covered' && final !== 'not_covered') {
+        throw new ApiError(confirm ? 409 : 422, 'Une décision finale est requise pour clôturer le dossier')
+      }
+      const amount = confirm ? detail.decision.eligible_amount_eur : action.eligible_amount_eur
+      if (amount != null && (!Number.isFinite(amount) || amount < 0)) throw new ApiError(422, 'Le montant est invalide')
+      detail.summary = { ...detail.summary, status: 'closed', waiting_since: null }
+      detail.final_decision = final
+      detail.final_amount_eur = final === 'covered' ? amount ?? null : null
+      payload.final_decision = final
+      if (detail.final_amount_eur != null) payload.eligible_amount_eur = detail.final_amount_eur
+    }
     const type = ({ confirm: 'confirmed', override: 'overridden', request_documents: 'documents_requested' } as const)[action.action]
-    const event = audit(id, type, action.reviewer, { ...action })
+    const event = audit(id, type, reviewer, payload)
     detail.audit.push(event)
-    if (action.action !== 'request_documents') detail.summary = { ...detail.summary, status: 'closed', waiting_since: null }
     return delay(event)
   },
   getAudit: async (id) => delay(find(id).audit),

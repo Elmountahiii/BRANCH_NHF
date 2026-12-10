@@ -15,6 +15,40 @@ Ce depot est le kit de depart des equipes. Il contient le sujet, le perimetre re
 7. Pour le workflow des branches et les acces directs, suivre [COLLABORATION.md](COLLABORATION.md).
 8. Pour les resultats et metriques a fournir, suivre [RESULTS_EXPECTATIONS.md](RESULTS_EXPECTATIONS.md).
 
+## Reproduire la démonstration et l’évaluation
+
+Installez Python et `make`, puis lancez les commandes suivantes depuis la racine. Le premier `make demo` installe les dépendances Python dans l’environnement local avec `uv` ou `pip`. La démonstration affiche les décisions, le parcours, le risque et les citations des quatre cas de référence avec les modèles de langage désactivés.
+
+```bash
+LLM_MODEL= VLM_MODEL= make demo
+LLM_MODEL= VLM_MODEL= make demo CASE=CLM-SYN-001
+source .venv/bin/activate
+LLM_MODEL= VLM_MODEL= OCR_LANG=eng python -m eval.run_eval --split dev
+LLM_MODEL= VLM_MODEL= OCR_LANG=eng python -m eval.run_eval --split test
+```
+
+Sous Windows, utilisez l’environnement `.venv-win` créé par `make` et videz les variables `LLM_MODEL` et `VLM_MODEL` dans votre shell avant de lancer les commandes. Les deux exécutions alimentent le même rapport et écrivent les résultats de chaque dossier dans `results/eval/`. Les tentatives simulées de citation inventée servent à vérifier le rejet des brouillons. Le taux de citations finales invalides est calculé séparément sur les décisions rendues. Le taux d’échec par agent est non mesuré. [Rapport d’évaluation](results/eval-report.md)
+
+Les dossiers d’évaluation contiennent leurs propres copies des illustrations SVG. L’agent lit leurs métadonnées à 0,60 de confiance. Certaines variantes du dossier couvert passent donc en revue humaine au seuil de 0,70.
+
+### Vérifier les agents OCR et YOLO
+
+- **OCR**. Installez Tesseract et vérifiez que `tesseract --list-langs` affiche `eng`. Sur macOS, `brew install tesseract` fournit ce modèle de langue. Avec l’environnement Python activé, lancez `OCR_LANG=eng LLM_MODEL= python -m pytest -q -rs tests/test_document_agent.py::test_scanned_pdf_uses_ocr` pour vérifier le montant, la date et la zone du devis scanné. [Formule Tesseract](https://formulae.brew.sh/formula/tesseract)
+- **YOLO**. Dans un environnement Python compatible avec PyTorch, installez `requirements.txt` et `ultralytics`. La vérification a utilisé Python 3.13. Placez les poids d’entraînement de l’équipe dans `models/best_new.pt` ou définissez leur chemin avec `IMAGE_YOLO_WEIGHTS`. Téléchargez une photo de test de dommage automobile dans un répertoire local hors dépôt. La vérification utilise la photo « Damaged car door.jpg » publiée par Garitzko dans le domaine public. [Photo de test](https://commons.wikimedia.org/wiki/File:Damaged_car_door.jpg) · [Installation d’Ultralytics](https://docs.ultralytics.com/quickstart)
+
+```bash
+curl -fL 'https://upload.wikimedia.org/wikipedia/commons/e/e0/Damaged_car_door.jpg' -o /tmp/damaged-car-door.jpg
+python - /tmp/damaged-car-door.jpg <<'PY'
+import sys
+from vericlaim.agents.image_agent import run
+
+evidence, errors = run(sys.argv[1], backend="yolo")
+assert not errors and evidence is not None, errors
+assert evidence.attributes["backend"] == "yolo" and evidence.attributes["damage_detected"]
+print(evidence.model_dump_json())
+PY
+```
+
 ## Travail demande aux equipes
 
 Construire un prototype qui transforme un dossier de sinistre automobile en decision exploitable et verifiable.

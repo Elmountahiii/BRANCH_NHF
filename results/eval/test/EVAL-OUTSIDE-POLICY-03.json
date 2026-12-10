@@ -1,0 +1,75 @@
+{
+  "case_id": "EVAL-OUTSIDE-POLICY-03",
+  "label": {
+    "base_claim_id": "CLM-SYN-001",
+    "scenario": "outside_policy",
+    "coverage_decision": "not_covered",
+    "route": "automatic",
+    "required_citations": [
+      "C-01"
+    ],
+    "fraud_label": false,
+    "expected_error_states": []
+  },
+  "decision": {
+    "claim_id": "EVAL-OUTSIDE-POLICY-03",
+    "coverage_decision": "not_covered",
+    "route": "automatic",
+    "fraud_score": 0.0,
+    "fraud_risk": "low",
+    "fraud_signals": [],
+    "eligible_amount_eur": null,
+    "citations": [
+      "C-01",
+      "ev-form-incident-date",
+      "ev-policy-period"
+    ],
+    "missing_evidence": [],
+    "confidence": 1.0,
+    "error_states": [],
+    "explanation": "Le sinistre est survenu en dehors de la période de couverture. [C-01, ev-form-incident-date, ev-policy-period]",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre sinistre ne relève pas des garanties applicables.\n\nCette décision s’appuie sur les dispositions de la police (C-01 « Collision damage »).\n\nCordialement,",
+    "trace": {
+      "timings_ms": {
+        "load": 0.3,
+        "validate": 0.1,
+        "form": 0.1,
+        "document:repair-estimate.txt": 0.2,
+        "image:damage-left-side.svg": 0.3,
+        "agents": 0.4,
+        "store": 2.4,
+        "clauses": 0.0,
+        "decide": 0.1
+      },
+      "llm_calls": 0,
+      "tokens": 0,
+      "est_cost_eur": 0.0
+    },
+    "needs_human_review": false,
+    "label": "NOT_COVERED"
+  },
+  "failure": null,
+  "timings_ms": {
+    "runner_wall": 3.583666999475099,
+    "load": 0.3,
+    "validate": 0.1,
+    "form": 0.1,
+    "document:repair-estimate.txt": 0.2,
+    "image:damage-left-side.svg": 0.3,
+    "agents": 0.4,
+    "store": 2.4,
+    "clauses": 0.0,
+    "decide": 0.1
+  },
+  "llm_usage": {
+    "calls": 0,
+    "tokens": 0,
+    "cost_eur": 0.0
+  },
+  "mock_explanation_calls": 0,
+  "model_mode": "configured",
+  "draft_citation_checks": 0,
+  "rejected_draft_citations": 0,
+  "invalid_final_citations": [],
+  "missing_expected_errors": []
+}

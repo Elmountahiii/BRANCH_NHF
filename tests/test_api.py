@@ -1,11 +1,14 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from api.main import app
-from vericlaim import config, db
+from vericlaim import config, db, orchestrator
+from vericlaim.ingestion import load_case
 
 client = TestClient(app)
 SAMPLE = config.DATA_DIR / "sample-claim"
@@ -51,6 +54,16 @@ def test_upload_then_list_and_filter():
     assert [s["claim_id"] for s in client.get("/api/claims?q=api").json()] == ["CLM-API-001"]
 
 
+def test_upload_using_demo_id_keeps_low_confidence():
+    claim = load_case("CLM-SYN-001").claim.model_dump(mode="json")
+    response = _post(claim, ["damage-left-side.svg", "repair-estimate.txt"])
+    assert response.status_code == 200 and response.json()["route"] == "human_review"
+
+    detail = client.post("/api/claims/CLM-SYN-001/reprocess").json()
+    assert detail["summary"]["route"] == "human_review"
+    assert detail["decision"]["error_states"] == ["low_quality"]
+
+
 @pytest.mark.parametrize("claim", ["{not json", "[1]", json.dumps({**CLAIM, "claim_id": "../evil"}),
                                    json.dumps({**CLAIM, "policy_id": "NOPE"}),
                                    json.dumps({**CLAIM, "estimated_amount_eur": -5})])
@@ -68,18 +81,80 @@ def test_bad_upload_and_unknown_ids():
 
 def test_review_rules_and_append_only_audit():
     client.post("/api/claims/seed")
+    response = _review("CLM-SYN-002", action="confirm")
+    assert response.status_code == 409
+    assert _review("CLM-SYN-002", action="request_documents", reason="short").status_code == 422
     assert _review("CLM-SYN-002", action="override", final_decision="covered").status_code == 422
     assert _review("CLM-SYN-002", action="override", reason="long enough reason").status_code == 422
+    original = client.get("/api/claims/CLM-SYN-002").json()
+    assert [event["type"] for event in original["audit"]] == ["processed"]
+
+    response = _review("CLM-SYN-002", action="request_documents", reason="Veuillez fournir le devis.")
+    assert response.status_code == 200 and response.json()["type"] == "documents_requested"
+    pending = client.get("/api/claims/CLM-SYN-002").json()
+    assert pending["summary"]["status"] == "in_review"
+    assert pending["final_decision"] is None and pending["final_amount_eur"] is None
+    assert pending["decision"] == original["decision"]
+
     r = _review("CLM-SYN-002", action="override", final_decision="covered", reason="long enough reason",
                 eligible_amount_eur=100)
     assert r.status_code == 200 and r.json()["type"] == "overridden"
     d = client.get("/api/claims/CLM-SYN-002").json()
-    assert d["summary"]["status"] == "closed" and d["decision"]["coverage_decision"] == "undetermined"
-    assert len(d["audit"]) == 2
+    assert d["summary"]["status"] == "closed"
+    assert d["final_decision"] == "covered" and d["final_amount_eur"] == 100
+    assert d["decision"] == original["decision"]
+    assert [event["type"] for event in d["audit"]] == ["processed", "documents_requested", "overridden"]
     assert _review("CLM-SYN-002", action="confirm").status_code == 409
+    assert client.post("/api/claims/CLM-SYN-002/reprocess?drop=estimate&llm=off").status_code == 409
+    assert client.get("/api/claims/CLM-SYN-002").json() == d
     for statement in ("UPDATE audit_event SET actor='x'", "DELETE FROM audit_event"):
         with pytest.raises(Exception, match="append-only"), db.get_engine().begin() as conn:
             conn.execute(text(statement))
+
+
+@pytest.mark.parametrize("claim_id, outcome, amount", [
+    ("CLM-SYN-001", "covered", 1550), ("CLM-SYN-004", "not_covered", None),
+])
+def test_confirm_persists_definite_pipeline_outcome(claim_id, outcome, amount):
+    client.post("/api/claims/seed")
+    original = client.get(f"/api/claims/{claim_id}").json()
+    assert original["summary"]["status"] == "processed"
+
+    assert _review(claim_id, action="request_documents", reason="Veuillez fournir un justificatif.").status_code == 200
+    assert client.get(f"/api/claims/{claim_id}").json()["summary"]["status"] == "in_review"
+    assert _review(claim_id, action="confirm").status_code == 200
+    detail = client.get(f"/api/claims/{claim_id}").json()
+    assert detail["summary"]["status"] == "closed"
+    assert (detail["final_decision"], detail["final_amount_eur"]) == (outcome, amount)
+    assert detail["decision"] == original["decision"]
+
+
+def test_rerun_cannot_overwrite_a_review_completed_in_flight(monkeypatch):
+    client.post("/api/claims/seed")
+    started, finish = Event(), Event()
+    process = orchestrator.process_full
+
+    def wait_for_review(*args, **kwargs):
+        started.set()
+        assert finish.wait(timeout=5)
+        return process(*args, **kwargs)
+
+    monkeypatch.setattr(orchestrator, "process_full", wait_for_review)
+    claim_url = "/api/claims/CLM-SYN-001"
+    with ThreadPoolExecutor() as executor:
+        rerun = executor.submit(client.post, f"{claim_url}/reprocess?drop=estimate")
+        try:
+            assert started.wait(timeout=5)
+            response = _review("CLM-SYN-001", action="confirm")
+            assert response.status_code == 200
+        finally:
+            finish.set()
+        assert rerun.result(timeout=5).status_code == 409
+
+    detail = client.get(claim_url).json()
+    assert detail["summary"]["status"] == "closed"
+    assert detail["final_amount_eur"] == 1550
+    assert [event["type"] for event in detail["audit"]] == ["processed", "confirmed"]
 
 
 def test_reprocess_without_estimate_then_restore():
@@ -87,13 +162,24 @@ def test_reprocess_without_estimate_then_restore():
     d = client.post("/api/claims/CLM-SYN-001/reprocess?drop=estimate").json()
     assert d["summary"]["route"] == "human_review" and [a["kind"] for a in d["attachments"]] == ["image"]
     d = client.post("/api/claims/CLM-SYN-001/reprocess").json()
+    assert d["summary"]["route"] == "automatic" and d["decision"]["eligible_amount_eur"] == 1550
     assert len(d["attachments"]) == 2
     assert [e["type"] for e in d["audit"]] == ["processed", "reprocessed", "reprocessed"]
+
+
+def test_reprocess_modified_seed_image_falls_back_to_metadata():
+    client.post("/api/claims/seed")
+    image_path = config.STORAGE_DIR / "CLM-SYN-001" / "damage-left-side.svg"
+    image_path.write_bytes(image_path.read_bytes() + b"<!-- modified -->")
+
+    detail = client.post("/api/claims/CLM-SYN-001/reprocess").json()
+    assert detail["summary"]["route"] == "human_review"
+    assert detail["decision"]["error_states"] == ["low_quality"]
 
 
 def test_clauses_metrics_health():
     client.post("/api/claims/seed")
     assert [c["id"] for c in client.get("/api/clauses").json()] == [f"C-0{i}" for i in range(1, 6)]
     m = client.get("/api/metrics").json()
-    assert m["live"]["automation_rate"] == 0.25 and m["eval"] is None
+    assert m["live"]["automation_rate"] == 0.50 and m["eval"] is None
     assert client.get("/health").json()["version"]

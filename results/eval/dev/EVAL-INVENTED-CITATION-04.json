@@ -42,19 +42,19 @@
       "citation_invalid"
     ],
     "explanation": "Le dossier est transmis pour examen afin de confirmer les éléments dont la fiabilité est insuffisante. [ev-form-incident-date, ev-policy-period, ev-form-incident-type, ev-policy-coverage, ev-form-declared-amount, ev-policy-deductible, ev-form-description, ev-image-damage-left-side, ev-pdf-estimate-amount, ev-pdf-estimate-date, ev-pdf-estimate-zone]",
-    "letter_draft": "",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre dossier a été transmis pour examen.\n\nCordialement,",
     "trace": {
       "timings_ms": {
         "llm_explanation": 0.0,
-        "load": 34.1,
-        "validate": 8.6,
-        "form": 1.2,
-        "document:repair-estimate.txt": 4.1,
-        "image:damage-left-side.svg": 5.0,
-        "agents": 5.2,
-        "store": 6.7,
-        "clauses": 2.5,
-        "decide": 1.0
+        "load": 0.2,
+        "validate": 0.1,
+        "form": 0.2,
+        "image:damage-left-side.svg": 0.5,
+        "document:repair-estimate.txt": 0.5,
+        "agents": 0.8,
+        "store": 2.5,
+        "clauses": 0.1,
+        "decide": 0.6
       },
       "llm_calls": 0,
       "tokens": 0,
@@ -65,16 +65,16 @@
   },
   "failure": null,
   "timings_ms": {
-    "runner_wall": 64.15801300136081,
-    "load": 34.1,
-    "validate": 8.6,
-    "form": 1.2,
-    "document:repair-estimate.txt": 4.1,
-    "image:damage-left-side.svg": 5.0,
-    "agents": 5.2,
-    "store": 6.7,
-    "clauses": 2.5,
-    "decide": 1.0
+    "runner_wall": 4.6430000074906275,
+    "load": 0.2,
+    "validate": 0.1,
+    "form": 0.2,
+    "image:damage-left-side.svg": 0.5,
+    "document:repair-estimate.txt": 0.5,
+    "agents": 0.8,
+    "store": 2.5,
+    "clauses": 0.1,
+    "decide": 0.6
   },
   "llm_usage": {
     "calls": 0,
@@ -83,5 +83,8 @@
   },
   "mock_explanation_calls": 2,
   "model_mode": "mocked_explanation",
+  "draft_citation_checks": 2,
+  "rejected_draft_citations": 2,
+  "invalid_final_citations": [],
   "missing_expected_errors": []
 }

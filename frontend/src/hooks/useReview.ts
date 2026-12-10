@@ -15,13 +15,22 @@ export function useReview(id: string) {
   return useMutation({
     mutationFn: (action: ReviewAction) => api.reviewClaim(id, action),
     // optimistic: confirm and override close the claim; asking for documents leaves it open
-    onMutate: async ({ action }) => {
-      if (action === 'request_documents') return {}
+    onMutate: async (review) => {
+      if (review.action === 'request_documents') return {}
       await Promise.all([client.cancelQueries({ queryKey: ['claim', id] }), client.cancelQueries({ queryKey: ['claims'] })])
       const detail = client.getQueryData<ClaimDetail>(['claim', id])
       const lists = client.getQueriesData<ClaimSummary[]>({ queryKey: ['claims'] })
       const close = (s: ClaimSummary): ClaimSummary => (s.claim_id === id ? { ...s, status: 'closed', waiting_since: null } : s)
-      if (detail) client.setQueryData<ClaimDetail>(['claim', id], { ...detail, summary: close(detail.summary) })
+      if (detail) {
+        const final = review.action === 'confirm' ? detail.decision.coverage_decision : review.final_decision
+        const amount = review.action === 'confirm' ? detail.decision.eligible_amount_eur : review.eligible_amount_eur
+        if (final === 'covered' || final === 'not_covered') {
+          client.setQueryData<ClaimDetail>(['claim', id], {
+            ...detail, summary: close(detail.summary), final_decision: final,
+            final_amount_eur: final === 'covered' ? amount ?? null : null,
+          })
+        }
+      }
       client.setQueriesData<ClaimSummary[]>({ queryKey: ['claims'] }, (rows) => rows?.map(close))
       return { detail, lists }
     },

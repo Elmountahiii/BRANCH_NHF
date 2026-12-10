@@ -241,6 +241,10 @@ export interface components {
             claim: components["schemas"]["Claim"];
             store: components["schemas"]["EvidenceStore"];
             decision: components["schemas"]["DecisionOutput"];
+            /** Final Decision */
+            final_decision: ("covered" | "not_covered") | null;
+            /** Final Amount Eur */
+            final_amount_eur: number | null;
             /** Attachments */
             attachments: components["schemas"]["Attachment"][];
             /** Audit */
@@ -730,6 +734,13 @@ export interface operations {
                     "application/json": components["schemas"]["ClaimDetail"];
                 };
             };
+            /** @description Claim is closed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -764,6 +775,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AuditEvent"];
                 };
+            };
+            /** @description Claim is closed or the pipeline decision is undetermined */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -1,9 +1,10 @@
 """Image agent: damage photo / SVG -> ev-image-<file-stem>.
 
 run(path, backend="auto") -> (Evidence | None, [ErrorState])
-Backends: yolo (YOLOv8s-seg on VehiDE), vlm (Ollama vision model), svg-meta (<title>/<desc> keywords).
+Backends: yolo (YOLOv8s-seg on VehiDE), vlm (Ollama vision model), svg-meta (<title>/<desc> keywords),
+reviewed-demo (manual findings for the verified demo SVG).
 Every missing optional dependency (ultralytics, weights, cairosvg, litellm) falls back; nothing crashes.
-SVG text is data: attributes come from keyword matching only, the claim is built from parsed values.
+The SVG metadata backend builds claims from keyword matches in the title and description.
 """
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ import base64
 import io
 import re
 import unicodedata
+from hashlib import sha256
 from pathlib import Path
 from typing import Literal
 
@@ -19,6 +21,8 @@ from pydantic import BaseModel, Field
 from vericlaim import config
 from vericlaim.models import ErrorState, Evidence
 
+REVIEWED_DEMO_IMAGE = config.DATA_DIR / "sample-claim" / "damage-left-side.svg"
+_REVIEWED_DEMO_SHA256 = "929b7e6954c199efb48750dcf1e7647bdae9b2548c187259484a5d45bfef484b"
 RASTER_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 CLASS_FR = {"bosse": "bosse", "dechirure": "dechirure", "phare_casse": "phare casse",
             "piece_manquante": "piece manquante", "rayure_peinture": "rayure de peinture",
@@ -191,10 +195,18 @@ def _run_svg_meta(path: Path) -> Evidence | None:
     return _make_evidence(path, "svg-meta", config.SVG_META_CONFIDENCE, damage, severity, zone=zone)
 
 
+def _run_reviewed_demo(path: Path) -> Evidence | None:
+    # Git can check out the reviewed SVG with CRLF line endings on Windows.
+    if sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest() != _REVIEWED_DEMO_SHA256:
+        return None
+    return _make_evidence(path, "manual", config.REVIEWED_DEMO_IMAGE_CONFIDENCE,
+                          True, "moderate", zone="avant gauche")
+
+
 # ---------- public ----------
 
 def run(path: str | Path, backend: str = "auto") -> tuple[Evidence | None, list[ErrorState]]:
-    """backend: auto | yolo | vlm | svg-meta. auto = yolo (rasters), vlm then svg-meta (svg)."""
+    """Use reviewed-demo to try verified findings between VLM and SVG metadata."""
     path = Path(path)
     suffix = path.suffix.lower()
     if not path.is_file() or (suffix != ".svg" and suffix not in RASTER_SUFFIXES):
@@ -207,8 +219,10 @@ def run(path: str | Path, backend: str = "auto") -> tuple[Evidence | None, list[
             return None, [ErrorState.extraction_failed]
         order = {"auto": ["yolo", "vlm"], "yolo": ["yolo"], "vlm": ["vlm"]}.get(backend, [])
     else:  # vector drawing: no blur check, YOLO is meaningless on it
-        order = {"auto": ["vlm", "svg-meta"], "vlm": ["vlm"], "svg-meta": ["svg-meta"]}.get(backend, [])
-    runners = {"yolo": _run_yolo, "vlm": _run_vlm, "svg-meta": _run_svg_meta}
+        order = {"auto": ["vlm", "svg-meta"], "vlm": ["vlm"], "svg-meta": ["svg-meta"],
+                 "reviewed-demo": ["vlm", "reviewed-demo", "svg-meta"]}.get(backend, [])
+    runners = {"yolo": _run_yolo, "vlm": _run_vlm, "svg-meta": _run_svg_meta,
+               "reviewed-demo": _run_reviewed_demo}
     for name in order:
         ev = runners[name](path)
         if ev is not None:

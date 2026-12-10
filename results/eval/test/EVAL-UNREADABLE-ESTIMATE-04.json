@@ -1,0 +1,86 @@
+{
+  "case_id": "EVAL-UNREADABLE-ESTIMATE-04",
+  "label": {
+    "base_claim_id": "CLM-SYN-001",
+    "scenario": "unreadable_estimate",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "required_citations": [
+      "C-03"
+    ],
+    "fraud_label": false,
+    "expected_error_states": [
+      "low_quality"
+    ]
+  },
+  "decision": {
+    "claim_id": "EVAL-UNREADABLE-ESTIMATE-04",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_score": 0.0,
+    "fraud_risk": "unknown",
+    "fraud_signals": [],
+    "eligible_amount_eur": null,
+    "citations": [
+      "C-03",
+      "ev-form-incident-date",
+      "ev-policy-period",
+      "ev-form-incident-type",
+      "ev-policy-coverage",
+      "ev-form-declared-amount",
+      "ev-policy-deductible",
+      "ev-form-description",
+      "ev-image-damage-left-side"
+    ],
+    "missing_evidence": [
+      "repair_estimate"
+    ],
+    "confidence": 0.384,
+    "error_states": [
+      "needs_human_review",
+      "low_quality"
+    ],
+    "explanation": "Le dossier est transmis pour examen. Pièces manquantes ou illisibles (devis de réparation). [C-03, ev-form-incident-date, ev-policy-period, ev-form-incident-type, ev-policy-coverage, ev-form-declared-amount, ev-policy-deductible, ev-form-description, ev-image-damage-left-side]",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre dossier a été transmis pour examen.\n\nCordialement,",
+    "trace": {
+      "timings_ms": {
+        "load": 0.3,
+        "validate": 0.2,
+        "form": 0.1,
+        "image:damage-left-side.svg": 0.1,
+        "agents": 0.3,
+        "store": 2.3,
+        "clauses": 0.1,
+        "decide": 0.1
+      },
+      "llm_calls": 0,
+      "tokens": 0,
+      "est_cost_eur": 0.0
+    },
+    "needs_human_review": true,
+    "label": "HUMAN_REVIEW"
+  },
+  "failure": null,
+  "timings_ms": {
+    "runner_wall": 3.760749998036772,
+    "load": 0.3,
+    "validate": 0.2,
+    "form": 0.1,
+    "image:damage-left-side.svg": 0.1,
+    "agents": 0.3,
+    "store": 2.3,
+    "clauses": 0.1,
+    "decide": 0.1
+  },
+  "llm_usage": {
+    "calls": 0,
+    "tokens": 0,
+    "cost_eur": 0.0
+  },
+  "mock_explanation_calls": 0,
+  "model_mode": "configured",
+  "draft_citation_checks": 0,
+  "rejected_draft_citations": 0,
+  "invalid_final_citations": [],
+  "missing_expected_errors": []
+}

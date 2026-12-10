@@ -1,20 +1,18 @@
 """Combine audited evidence, policy rules, and a cited explanation."""
 import json
-import re
 from collections.abc import Mapping
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from vericlaim import config, llm
-from vericlaim.contract.citations import check_support, extract_citations, validate_citations
+from vericlaim.contract.citations import check_support, citation_candidates, extract_citations, validate_citations
 from vericlaim.contract.clauses import Clause
 from vericlaim.models import CoverageDecision, Decision, ErrorState, EvidenceStore, FraudBlock, Route
 from vericlaim.reasoning.consistency import audit
 from vericlaim.reasoning.coverage_rules import apply_rules
 from vericlaim.reasoning.fraud import score
 
-_CITATION_LIKE = re.compile(r"(?<![\w-])(?:ev-|C-)[\w-]*", re.IGNORECASE)
 _EVIDENCE_NAMES = {
     "incident_description": "description du sinistre",
     "damage_image": "photo des dommages",
@@ -61,7 +59,7 @@ def _valid_explanation(text: str, decision: Decision, store: EvidenceStore, clau
     required = {citation for citation in decision.citations if citation.startswith("C-")}
     return (
         bool(citations) and citations.issubset(decision.citations) and required.issubset(citations)
-        and all(candidate in citations for candidate in _CITATION_LIKE.findall(text))
+        and all(candidate in citations for candidate in citation_candidates(text))
         and not validate_citations(citations, store, clauses)
     )
 

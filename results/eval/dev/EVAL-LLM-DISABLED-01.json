@@ -39,18 +39,18 @@
       "low_quality"
     ],
     "explanation": "Le dossier est transmis pour examen afin de confirmer les éléments dont la fiabilité est insuffisante. [ev-form-incident-date, ev-policy-period, ev-form-incident-type, ev-policy-coverage, ev-form-declared-amount, ev-policy-deductible, ev-form-description, ev-image-damage-left-side, ev-pdf-estimate-amount, ev-pdf-estimate-date, ev-pdf-estimate-zone]",
-    "letter_draft": "",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre dossier a été transmis pour examen.\n\nCordialement,",
     "trace": {
       "timings_ms": {
-        "load": 28.3,
-        "validate": 8.1,
-        "form": 1.1,
-        "document:repair-estimate.txt": 4.0,
-        "image:damage-left-side.svg": 4.9,
-        "agents": 5.1,
-        "store": 7.0,
-        "clauses": 2.5,
-        "decide": 0.3
+        "load": 0.2,
+        "validate": 0.0,
+        "form": 0.1,
+        "document:repair-estimate.txt": 0.2,
+        "image:damage-left-side.svg": 0.3,
+        "agents": 0.4,
+        "store": 2.4,
+        "clauses": 0.1,
+        "decide": 0.1
       },
       "llm_calls": 0,
       "tokens": 0,
@@ -61,16 +61,16 @@
   },
   "failure": null,
   "timings_ms": {
-    "runner_wall": 57.322732000102405,
-    "load": 28.3,
-    "validate": 8.1,
-    "form": 1.1,
-    "document:repair-estimate.txt": 4.0,
-    "image:damage-left-side.svg": 4.9,
-    "agents": 5.1,
-    "store": 7.0,
-    "clauses": 2.5,
-    "decide": 0.3
+    "runner_wall": 3.606332989875227,
+    "load": 0.2,
+    "validate": 0.0,
+    "form": 0.1,
+    "document:repair-estimate.txt": 0.2,
+    "image:damage-left-side.svg": 0.3,
+    "agents": 0.4,
+    "store": 2.4,
+    "clauses": 0.1,
+    "decide": 0.1
   },
   "llm_usage": {
     "calls": 0,
@@ -79,5 +79,8 @@
   },
   "mock_explanation_calls": 0,
   "model_mode": "disabled",
+  "draft_citation_checks": 0,
+  "rejected_draft_citations": 0,
+  "invalid_final_citations": [],
   "missing_expected_errors": []
 }

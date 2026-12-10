@@ -23,6 +23,7 @@ from vericlaim.models import (CoverageDecision, Decision, ErrorState, Evidence, 
 
 MISSING_IMAGE = "missing: damage image (C-03)"
 MISSING_ESTIMATE = "missing: repair estimate (C-03)"
+REVIEWED_DEMO_CLAIM_ID = "CLM-SYN-001"
 
 
 @dataclass
@@ -59,7 +60,7 @@ def _load(target: str):
     return load_case(target), target
 
 
-async def collect(target: str | Path) -> Collected:
+async def collect(target: str | Path, *, seeded_reprocess: bool = False) -> Collected:
     """target = claim id (claims.json) or a claim folder. Never raises."""
     timings: dict[str, float] = {}
     states: list[ErrorState] = []
@@ -88,7 +89,13 @@ async def collect(target: str | Path) -> Collected:
         if kind == "estimate":
             jobs.append(("estimate", f.name, _guarded(f"document:{f.name}", document_agent.run, f, timings=timings)))
         elif kind == "image":
-            jobs.append(("image", f.name, _guarded(f"image:{f.name}", image_agent.run, f, timings=timings)))
+            backend = "auto"
+            if claim_id == REVIEWED_DEMO_CLAIM_ID and (
+                (str(target) == claim_id and f == image_agent.REVIEWED_DEMO_IMAGE)
+                or (seeded_reprocess and f.name == image_agent.REVIEWED_DEMO_IMAGE.name)
+            ):
+                backend = "reviewed-demo"
+            jobs.append(("image", f.name, _guarded(f"image:{f.name}", image_agent.run, f, backend, timings=timings)))
     form_job = _guarded("form", form_agent.run, result.claim, result.policy,
                         result.claim_ref, result.policy_ref, timings=timings)
     t0 = time.perf_counter()
@@ -167,10 +174,10 @@ def _decide(store: EvidenceStore, clauses: dict[str, str]) -> Decision:
         return d
 
 
-async def process_full_async(target: str | Path) -> tuple[Decision, EvidenceStore]:
+async def process_full_async(target: str | Path, *, seeded_reprocess: bool = False) -> tuple[Decision, EvidenceStore]:
     """Decision plus the EvidenceStore it was based on (for the UI / audits)."""
     try:
-        c = await collect(target)
+        c = await collect(target, seeded_reprocess=seeded_reprocess)
     except Exception:  # last resort: collect() is not supposed to raise
         empty = EvidenceStore(claim_id=str(target), evidences=[])
         d = _stub_decide(empty, {})
@@ -208,8 +215,8 @@ def process(target: str | Path) -> Decision:
     return asyncio.run(process_async(target))
 
 
-def process_full(target: str | Path) -> tuple[Decision, EvidenceStore]:
-    return asyncio.run(process_full_async(target))
+def process_full(target: str | Path, *, seeded_reprocess: bool = False) -> tuple[Decision, EvidenceStore]:
+    return asyncio.run(process_full_async(target, seeded_reprocess=seeded_reprocess))
 
 
 def write_result(decision: Decision) -> Path:

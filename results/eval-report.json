@@ -4,10 +4,11 @@
       "configuration": {
         "seed": 1729,
         "llm_model": "disabled",
-        "python": "3.10.12",
-        "system": "Linux",
-        "architecture": "x86_64",
-        "processor": "x86_64",
+        "vlm_model": "disabled",
+        "python": "3.13.16",
+        "system": "Darwin",
+        "architecture": "arm64",
+        "processor": "arm",
         "logical_cpus": 8,
         "verified_local_only": true
       },
@@ -59,9 +60,14 @@
           "numerator": 16,
           "denominator": 20
         },
-        "invalid_citation_rate": {
-          "value": 0.1,
-          "numerator": 2,
+        "rejected_draft_citation_rate": {
+          "value": 1.0,
+          "numerator": 4,
+          "denominator": 4
+        },
+        "invalid_final_citation_rate": {
+          "value": 0.0,
+          "numerator": 0,
           "denominator": 20
         },
         "required_clause_recall": {
@@ -99,68 +105,68 @@
         },
         "latency_ms": {
           "runner_wall": {
-            "mean_ms": 76.09090945006756,
-            "p95_ms": 166.28314400077215,
+            "mean_ms": 69.38287910161307,
+            "p95_ms": 42.49066600459628,
             "samples": 20
           },
           "load": {
-            "mean_ms": 24.925,
-            "p95_ms": 28.3,
+            "mean_ms": 0.36,
+            "p95_ms": 0.6,
             "samples": 20
           },
           "validate": {
-            "mean_ms": 19.32,
-            "p95_ms": 46.0,
+            "mean_ms": 62.495000000000005,
+            "p95_ms": 6.6,
             "samples": 20
           },
           "form": {
-            "mean_ms": 1.09,
-            "p95_ms": 1.4,
+            "mean_ms": 0.25,
+            "p95_ms": 0.3,
             "samples": 20
           },
           "document:repair-estimate.txt": {
-            "mean_ms": 3.85,
-            "p95_ms": 6.4,
+            "mean_ms": 1.1642857142857144,
+            "p95_ms": 12.3,
             "samples": 14
           },
           "agents": {
-            "mean_ms": 11.33,
-            "p95_ms": 20.1,
+            "mean_ms": 3.17,
+            "p95_ms": 14.3,
             "samples": 20
           },
           "store": {
-            "mean_ms": 7.4,
-            "p95_ms": 10.7,
+            "mean_ms": 2.485,
+            "p95_ms": 2.7,
             "samples": 20
           },
           "clauses": {
-            "mean_ms": 3.25,
-            "p95_ms": 3.5,
+            "mean_ms": 0.095,
+            "p95_ms": 0.2,
             "samples": 20
           },
           "decide": {
-            "mean_ms": 2.255,
-            "p95_ms": 1.0,
+            "mean_ms": 0.155,
+            "p95_ms": 0.6,
             "samples": 20
           },
           "image:damage-left-side.svg": {
-            "mean_ms": 6.214285714285714,
-            "p95_ms": 19.9,
+            "mean_ms": 0.42857142857142855,
+            "p95_ms": 1.5,
             "samples": 14
           },
           "image:blank.png": {
-            "mean_ms": 117.9,
-            "p95_ms": 117.9,
+            "mean_ms": 38.3,
+            "p95_ms": 38.3,
             "samples": 1
           },
           "document:repair-estimate.pdf": {
-            "mean_ms": 19.9,
-            "p95_ms": 19.9,
+            "mean_ms": 1.4,
+            "p95_ms": 1.4,
             "samples": 1
           },
           "image:damage-front-bumper.svg": {
-            "mean_ms": 4.9,
-            "p95_ms": 4.9,
+            "mean_ms": 0.1,
+            "p95_ms": 0.1,
             "samples": 1
           }
         },
@@ -183,6 +189,197 @@
           }
         },
         "mock_explanation_calls": 4
+      }
+    },
+    "test": {
+      "configuration": {
+        "seed": 1729,
+        "llm_model": "disabled",
+        "vlm_model": "disabled",
+        "python": "3.13.16",
+        "system": "Darwin",
+        "architecture": "arm64",
+        "processor": "arm",
+        "logical_cpus": 8,
+        "verified_local_only": true
+      },
+      "metrics": {
+        "selected_cases": 40,
+        "returned_decisions": 40,
+        "failures": [],
+        "coverage_accuracy": {
+          "value": 0.9,
+          "numerator": 36,
+          "denominator": 40
+        },
+        "coverage_confusion": {
+          "undetermined": {
+            "failed": 0,
+            "undetermined": 29
+          },
+          "covered": {
+            "failed": 0,
+            "undetermined": 4
+          },
+          "not_covered": {
+            "failed": 0,
+            "not_covered": 7
+          }
+        },
+        "route_accuracy": {
+          "value": 0.9,
+          "numerator": 36,
+          "denominator": 40
+        },
+        "route_confusion": {
+          "fraud_review": {
+            "failed": 0,
+            "fraud_review": 10
+          },
+          "human_review": {
+            "failed": 0,
+            "human_review": 19
+          },
+          "automatic": {
+            "failed": 0,
+            "human_review": 4,
+            "automatic": 7
+          }
+        },
+        "human_review_rate": {
+          "value": 0.825,
+          "numerator": 33,
+          "denominator": 40
+        },
+        "rejected_draft_citation_rate": {
+          "value": 1.0,
+          "numerator": 6,
+          "denominator": 6
+        },
+        "invalid_final_citation_rate": {
+          "value": 0.0,
+          "numerator": 0,
+          "denominator": 40
+        },
+        "required_clause_recall": {
+          "value": 0.8333333333333334,
+          "numerator": 40,
+          "denominator": 48
+        },
+        "expected_error_state_recall": {
+          "value": 1.0,
+          "numerator": 15,
+          "denominator": 15
+        },
+        "missing_expected_errors": {},
+        "fraud": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "tn": 30,
+          "failed_negatives": 0,
+          "precision": {
+            "value": 1.0,
+            "numerator": 10,
+            "denominator": 10
+          },
+          "recall": {
+            "value": 1.0,
+            "numerator": 10,
+            "denominator": 10
+          },
+          "f1": {
+            "value": 1.0,
+            "numerator": 20,
+            "denominator": 20
+          }
+        },
+        "latency_ms": {
+          "runner_wall": {
+            "mean_ms": 5.789102024209569,
+            "p95_ms": 13.399999996181577,
+            "samples": 40
+          },
+          "load": {
+            "mean_ms": 0.23,
+            "p95_ms": 0.3,
+            "samples": 40
+          },
+          "validate": {
+            "mean_ms": 1.55,
+            "p95_ms": 1.3,
+            "samples": 40
+          },
+          "form": {
+            "mean_ms": 0.14,
+            "p95_ms": 0.1,
+            "samples": 40
+          },
+          "image:damage-left-side.svg": {
+            "mean_ms": 0.36538461538461536,
+            "p95_ms": 1.4,
+            "samples": 26
+          },
+          "document:repair-estimate.txt": {
+            "mean_ms": 0.6185185185185186,
+            "p95_ms": 0.3,
+            "samples": 27
+          },
+          "agents": {
+            "mean_ms": 1.0375,
+            "p95_ms": 1.6,
+            "samples": 40
+          },
+          "store": {
+            "mean_ms": 2.3975,
+            "p95_ms": 2.6,
+            "samples": 40
+          },
+          "clauses": {
+            "mean_ms": 0.0625,
+            "p95_ms": 0.1,
+            "samples": 40
+          },
+          "decide": {
+            "mean_ms": 0.1,
+            "p95_ms": 0.2,
+            "samples": 40
+          },
+          "image:damage-front-bumper.svg": {
+            "mean_ms": 0.1,
+            "p95_ms": 0.1,
+            "samples": 1
+          },
+          "image:blank.png": {
+            "mean_ms": 3.566666666666667,
+            "p95_ms": 9.8,
+            "samples": 3
+          },
+          "document:repair-estimate.pdf": {
+            "mean_ms": 1.3333333333333333,
+            "p95_ms": 1.4,
+            "samples": 3
+          }
+        },
+        "agent_failure_rate": null,
+        "llm": {
+          "calls": {
+            "mean_per_claim": 0,
+            "total": 0,
+            "samples": 40
+          },
+          "tokens": {
+            "mean_per_claim": 0,
+            "total": 0,
+            "samples": 40
+          },
+          "cost_eur": {
+            "mean_per_claim": 0.0,
+            "total": 0.0,
+            "samples": 40
+          }
+        },
+        "mock_explanation_calls": 6
       }
     }
   }

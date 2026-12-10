@@ -17,30 +17,32 @@ from unittest.mock import patch
 from eval.metrics import render_markdown, summarize
 from eval.perturb import CASES_DIR, generate_cases
 from vericlaim import config
-from vericlaim.models import CoverageDecision, Decision, Route
+from vericlaim.contract.citations import citation_candidates, validate_citations
+from vericlaim.contract.clauses import load_clauses
+from vericlaim.models import CoverageDecision, Decision, EvidenceStore, Route
 
 _CASE_ID = re.compile(r"[a-zA-Z0-9-]+")
 
 
 def _load_processor() -> Callable:
     try:
-        from vericlaim.orchestrator import process
+        from vericlaim.orchestrator import process_full
     except ModuleNotFoundError as exc:
         if exc.name == "vericlaim.orchestrator":
-            raise RuntimeError("A5 is missing (vericlaim.orchestrator.process). Connect A5 to run the pipeline.") from None
+            raise RuntimeError("A5 is missing (vericlaim.orchestrator.process_full). Connect A5 to run the pipeline.") from None
         raise RuntimeError(f"A5 could not load its dependency {exc.name!r}.") from None
     except ImportError as exc:
-        raise RuntimeError("A5 does not expose vericlaim.orchestrator.process.") from exc
+        raise RuntimeError("A5 does not expose vericlaim.orchestrator.process_full.") from exc
 
-    signature = inspect.signature(process)
+    signature = inspect.signature(process_full)
     try:
         if "folder" in signature.parameters:
             signature.bind(folder=Path("."))
-            return lambda folder: process(folder=folder)
+            return lambda folder: process_full(folder=folder)
         signature.bind(Path("."))
     except TypeError as exc:
         raise RuntimeError(f"A5 process{signature} must accept a case folder.") from exc
-    return process
+    return process_full
 
 
 async def _await_decision(result):
@@ -74,22 +76,33 @@ def _usage(decision: Decision, *, provider_disabled: bool, mocked: bool) -> dict
 
 
 def _run_case(folder: Path, process: Callable) -> dict:
+    from vericlaim.reasoning import arbiter
+
     record = {"case_id": folder.name, "label": None, "decision": None, "failure": None,
-              "timings_ms": {}, "llm_usage": {}, "mock_explanation_calls": 0, "model_mode": "configured"}
+              "timings_ms": {}, "llm_usage": {}, "mock_explanation_calls": 0, "model_mode": "configured",
+              "draft_citation_checks": 0, "rejected_draft_citations": 0, "invalid_final_citations": None}
+    valid_explanation = arbiter._valid_explanation
+
+    def check_draft(*args, **kwargs):
+        valid = valid_explanation(*args, **kwargs)
+        record["draft_citation_checks"] += 1
+        record["rejected_draft_citations"] += int(not valid)
+        return valid
+
     stage = "label"
     try:
         label = _read_label(folder / "label.json")
         record["label"] = label
         stage = "pipeline"
-        provider_disabled = not config.LLM_MODEL or label["scenario"] == "llm_disabled"
+        provider_disabled = not (config.LLM_MODEL or config.VLM_MODEL) or label["scenario"] == "llm_disabled"
         with ExitStack() as stack:
+            stack.enter_context(patch.object(arbiter, "_valid_explanation", check_draft))
             if label["scenario"] == "llm_disabled":
                 record["model_mode"] = "disabled"
                 stack.enter_context(patch.object(config, "LLM_MODEL", ""))
-                stack.enter_context(patch.dict(os.environ, {"LLM_MODEL": ""}))
+                stack.enter_context(patch.object(config, "VLM_MODEL", ""))
+                stack.enter_context(patch.dict(os.environ, {"LLM_MODEL": "", "VLM_MODEL": ""}))
             elif label["scenario"] == "invented_citation":
-                from vericlaim.reasoning import arbiter
-
                 def invented(_prompt, schema):
                     record["mock_explanation_calls"] += 1
                     return schema(explanation="Référence proposée [ev-eval-invented]."), {
@@ -102,14 +115,15 @@ def _run_case(folder: Path, process: Callable) -> dict:
 
             started = perf_counter()
             try:
-                decision = process(folder)
-                if inspect.isawaitable(decision):
-                    decision = asyncio.run(_await_decision(decision))
+                result = process(folder)
+                if inspect.isawaitable(result):
+                    result = asyncio.run(_await_decision(result))
             finally:
                 record["timings_ms"]["runner_wall"] = (perf_counter() - started) * 1000
 
-        if not isinstance(decision, Decision):
-            raise TypeError("A5 process did not return a Decision")
+        decision, store = result if isinstance(result, tuple) else (result, None)
+        if not isinstance(decision, Decision) or (store is not None and not isinstance(store, EvidenceStore)):
+            raise TypeError("A5 did not return a Decision and optional EvidenceStore")
         output = decision.to_output()
         json.dumps(output, allow_nan=False)
         timings = dict(decision.trace.timings_ms)
@@ -119,6 +133,11 @@ def _run_case(folder: Path, process: Callable) -> dict:
         record["timings_ms"].update(timings)
         record["llm_usage"] = _usage(decision, provider_disabled=provider_disabled, mocked=mocked)
         record["decision"] = output
+        if store is not None:
+            stage = "citation_validation"
+            candidates = {*decision.citations, *citation_candidates(decision.explanation),
+                          *citation_candidates(decision.letter_draft)}
+            record["invalid_final_citations"] = sorted(validate_citations(candidates, store, load_clauses()))
     except Exception as exc:
         record["failure"] = {"stage": stage, "type": type(exc).__name__}
     expected_errors = set((record["label"] or {}).get("expected_error_states", []))
@@ -164,10 +183,11 @@ def run_split(
         records.append(record)
 
     configuration = {
-        "seed": manifest["seed"], "llm_model": config.LLM_MODEL or "disabled", "python": platform.python_version(),
+        "seed": manifest["seed"], "llm_model": config.LLM_MODEL or "disabled",
+        "vlm_model": config.VLM_MODEL or "disabled", "python": platform.python_version(),
         "system": platform.system(), "architecture": platform.machine() or None,
         "processor": platform.processor() or None, "logical_cpus": os.cpu_count(),
-        "verified_local_only": not config.LLM_MODEL and all(
+        "verified_local_only": not (config.LLM_MODEL or config.VLM_MODEL) and all(
             record["llm_usage"].get("calls") in (None, 0) and record["llm_usage"].get("tokens") in (None, 0)
             for record in records
         ),

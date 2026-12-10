@@ -78,9 +78,9 @@ def test_severity_thresholds():
 @pytest.mark.skipif(not config.IMAGE_YOLO_WEIGHTS.is_file(), reason="YOLO weights absent")
 def test_yolo_on_noise_returns_yolo_evidence(tmp_path):
     from PIL import Image
+    pytest.importorskip("ultralytics")
     p = tmp_path / "noise.png"
     _noise(320).save(p)
     ev, errors = image_agent.run(p, backend="yolo")
-    if ev is None:  # ultralytics not installed
-        pytest.skip("ultralytics unavailable")
-    assert ev.attributes["backend"] == "yolo" and errors == []
+    assert errors == []
+    assert ev is not None and ev.attributes["backend"] == "yolo"

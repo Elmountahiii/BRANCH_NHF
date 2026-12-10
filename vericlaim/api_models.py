@@ -10,6 +10,7 @@ from vericlaim.models import Claim, CoverageDecision, Decision, EvidenceStore, R
 Label = Literal["COVERED", "NOT_COVERED", "HUMAN_REVIEW"]
 Risk = Literal["low", "medium", "high", "unknown"]
 Status = Literal["processed", "in_review", "closed"]
+FinalDecision = Literal["covered", "not_covered"]
 EventType = Literal["processed", "reprocessed", "confirmed", "overridden", "documents_requested"]
 
 
@@ -60,14 +61,16 @@ class ClaimDetail(BaseModel):
     claim: Claim
     store: EvidenceStore
     decision: DecisionOutput
+    final_decision: FinalDecision | None
+    final_amount_eur: float | None
     attachments: list[Attachment]
     audit: list[AuditEvent]
 
 
 class ReviewAction(BaseModel):
     action: Literal["confirm", "override", "request_documents"]
-    final_decision: Literal["covered", "not_covered"] | None = None
-    eligible_amount_eur: float | None = Field(default=None, ge=0)
+    final_decision: FinalDecision | None = None
+    eligible_amount_eur: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     reason: str | None = Field(default=None, max_length=2000)
     reviewer: str = Field(min_length=1, max_length=100)
 

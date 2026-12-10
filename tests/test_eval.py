@@ -129,9 +129,13 @@ def test_metrics_count_failures_and_use_available_telemetry():
         ("failed-positive", label("undetermined", "fraud_review", ("C-04",)), None, None, {}),
         ("failed-negative", label("not_covered", "automatic", ("C-02",)), None, None, {}),
     ]:
+        invalid_ids = ["C-09"] if case_id == "false-positive" else []
         records.append({"case_id": case_id, "label": expected, "decision": observed.to_output() if observed else None,
                         "failure": None if observed else {"type": "RuntimeError", "stage": "pipeline"},
-                        "timings_ms": {"load": timing}, "llm_usage": usage, "mock_explanation_calls": 0})
+                        "timings_ms": {"load": timing}, "llm_usage": usage, "mock_explanation_calls": 0,
+                        "draft_citation_checks": 2 if case_id == "positive" else 0,
+                        "rejected_draft_citations": 1 if case_id == "positive" else 0,
+                        "invalid_final_citations": invalid_ids if observed else None})
 
     result = summarize(records)
     assert result["coverage_accuracy"]["value"] == pytest.approx(3 / 5)
@@ -139,7 +143,8 @@ def test_metrics_count_failures_and_use_available_telemetry():
     assert result["coverage_confusion"]["not_covered"]["failed"] == 1
     assert result["route_confusion"]["fraud_review"]["failed"] == 1
     assert result["human_review_rate"]["value"] == pytest.approx(2 / 3)
-    assert result["invalid_citation_rate"]["value"] == pytest.approx(1 / 3)
+    assert result["rejected_draft_citation_rate"]["value"] == 0.5
+    assert result["invalid_final_citation_rate"]["value"] == pytest.approx(1 / 3)
     assert result["required_clause_recall"]["value"] == pytest.approx(3 / 7)
     assert result["expected_error_state_recall"]["value"] == 0.5
     assert result["missing_expected_errors"] == {"positive": ["low_quality"]}
@@ -152,6 +157,7 @@ def test_metrics_count_failures_and_use_available_telemetry():
     assert result["llm"]["cost_eur"]["mean_per_claim"] == 0.01
     assert result["agent_failure_rate"] is None
     assert summarize([])["route_accuracy"]["value"] is None
+    assert summarize([])["invalid_final_citation_rate"]["value"] is None
 
 
 def setup_cases(directory, *, dev, test):
@@ -171,6 +177,7 @@ def test_runner_preserves_both_reports_and_isolates_model_modes(tmp_path, monkey
         "TEST-DISABLED": label(scenario="llm_disabled"),
     })
     monkeypatch.setattr(config, "LLM_MODEL", "configured/model")
+    monkeypatch.setattr(config, "VLM_MODEL", "configured/vision")
 
     def process(folder):
         if folder.name == "DEV-FAILED":
@@ -178,8 +185,9 @@ def test_runner_preserves_both_reports_and_isolates_model_modes(tmp_path, monkey
         if folder.name == "DEV-OK":
             return decision(normal, trace=Trace(timings_ms={"load": 2, "arbiter": 3}, llm_calls=1, tokens=15))
         assert config.LLM_MODEL == ("" if folder.name == "TEST-DISABLED" else "configured/model")
+        assert config.VLM_MODEL == ("" if folder.name == "TEST-DISABLED" else "configured/vision")
         store = EvidenceStore.model_validate_json((config.FIXTURES_DIR / "CLM-SYN-001.json").read_bytes())
-        return decide(store, load_clauses())
+        return decide(store, load_clauses()), store
 
     async def async_process(folder):
         return process(folder)
@@ -196,12 +204,16 @@ def test_runner_preserves_both_reports_and_isolates_model_modes(tmp_path, monkey
     assert test["metrics"]["route_accuracy"]["value"] == 1
     assert test["metrics"]["expected_error_state_recall"]["value"] == 1
     assert test["metrics"]["mock_explanation_calls"] == 2
+    assert test["metrics"]["rejected_draft_citation_rate"] == {"value": 1, "numerator": 2, "denominator": 2}
+    assert test["metrics"]["invalid_final_citation_rate"] == {"value": 0, "numerator": 0, "denominator": 2}
     assert test["metrics"]["llm"]["calls"] == {"mean_per_claim": 0, "total": 0, "samples": 1}
     assert "llm_explanation" not in test["metrics"]["latency_ms"]
     outcome = load_json(results / "eval" / "test" / "TEST-MOCK.json")
     assert outcome["decision"]["eligible_amount_eur"] == 1550
     assert outcome["decision"]["error_states"] == ["citation_invalid"]
+    assert outcome["invalid_final_citations"] == []
     assert config.LLM_MODEL == "configured/model"
+    assert config.VLM_MODEL == "configured/vision"
 
     run_split("dev", cases_dir=cases, results_dir=results, processor=process)
     assert load_json(results / "eval-report.json")["splits"]["test"] == test
@@ -211,16 +223,23 @@ def test_runner_uses_a5_folder_signature(tmp_path, monkeypatch):
     cases, results = tmp_path / "cases", tmp_path / "results"
     setup_cases(cases, dev={"DEV-OK": label()}, test={"TEST-OK": label()})
     monkeypatch.setattr(config, "LLM_MODEL", "")
+    monkeypatch.setattr(config, "VLM_MODEL", "")
 
     def process(*, folder):
         assert folder == cases / "TEST-OK"
-        return decision(label())
+        result = decision(label(), citations=("C-01", "ev-missing"))
+        result.explanation = "Références [C-01, C-099]."
+        result.letter_draft = "Votre dossier [C-09]."
+        return result, EvidenceStore(claim_id=result.claim_id, evidences=[])
 
-    monkeypatch.setitem(sys.modules, "vericlaim.orchestrator", SimpleNamespace(process=process))
+    monkeypatch.setitem(sys.modules, "vericlaim.orchestrator", SimpleNamespace(process_full=process))
     result = run_split("test", cases_dir=cases, results_dir=results)
     assert result["configuration"]["verified_local_only"]
     assert result["metrics"]["returned_decisions"] == 1
     assert result["metrics"]["llm"]["cost_eur"]["total"] == 0
+    assert result["metrics"]["invalid_final_citation_rate"]["value"] == 1
+    outcome = load_json(results / "eval" / "test" / "TEST-OK.json")
+    assert outcome["invalid_final_citations"] == ["C-09", "C-099", "ev-missing"]
 
 
 def test_missing_a5_blocks_real_report_generation(tmp_path, monkeypatch):

@@ -1,0 +1,93 @@
+{
+  "case_id": "EVAL-REFERENCE-02",
+  "label": {
+    "base_claim_id": "CLM-SYN-002",
+    "scenario": "reference",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "required_citations": [
+      "C-03"
+    ],
+    "fraud_label": false,
+    "expected_error_states": []
+  },
+  "decision": {
+    "claim_id": "EVAL-REFERENCE-02",
+    "coverage_decision": "undetermined",
+    "route": "human_review",
+    "fraud_score": 0.2,
+    "fraud_risk": "unknown",
+    "fraud_signals": [
+      {
+        "code": "damage_not_visible",
+        "weight": 0.2,
+        "evidence_ids": [
+          "ev-form-description",
+          "ev-image-damage-front-bumper"
+        ],
+        "text": "Aucun dommage n’est visible sur les photos citées de la zone indiquée."
+      }
+    ],
+    "eligible_amount_eur": null,
+    "citations": [
+      "C-03",
+      "ev-form-incident-date",
+      "ev-policy-period",
+      "ev-form-incident-type",
+      "ev-policy-coverage",
+      "ev-form-declared-amount",
+      "ev-policy-deductible",
+      "ev-form-description",
+      "ev-image-damage-front-bumper"
+    ],
+    "missing_evidence": [
+      "repair_estimate"
+    ],
+    "confidence": 0.48,
+    "error_states": [
+      "needs_human_review"
+    ],
+    "explanation": "Le dossier est transmis pour examen. Pièces manquantes ou illisibles (devis de réparation). [C-03, ev-form-incident-date, ev-policy-period, ev-form-incident-type, ev-policy-coverage, ev-form-declared-amount, ev-policy-deductible, ev-form-description, ev-image-damage-front-bumper]",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre dossier a été transmis pour examen.\n\nCordialement,",
+    "trace": {
+      "timings_ms": {
+        "load": 0.2,
+        "validate": 0.0,
+        "form": 0.1,
+        "image:damage-front-bumper.svg": 0.1,
+        "agents": 0.3,
+        "store": 2.3,
+        "clauses": 0.1,
+        "decide": 0.1
+      },
+      "llm_calls": 0,
+      "tokens": 0,
+      "est_cost_eur": 0.0
+    },
+    "needs_human_review": true,
+    "label": "HUMAN_REVIEW"
+  },
+  "failure": null,
+  "timings_ms": {
+    "runner_wall": 3.3982079912675545,
+    "load": 0.2,
+    "validate": 0.0,
+    "form": 0.1,
+    "image:damage-front-bumper.svg": 0.1,
+    "agents": 0.3,
+    "store": 2.3,
+    "clauses": 0.1,
+    "decide": 0.1
+  },
+  "llm_usage": {
+    "calls": 0,
+    "tokens": 0,
+    "cost_eur": 0.0
+  },
+  "mock_explanation_calls": 0,
+  "model_mode": "configured",
+  "draft_citation_checks": 0,
+  "rejected_draft_citations": 0,
+  "invalid_final_citations": [],
+  "missing_expected_errors": []
+}

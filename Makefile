@@ -70,7 +70,7 @@ test-a3: $(STAMP)  ## document agent tests
 pdfs: $(STAMP)  ## rebuild test PDFs in tests/fixtures/docs/
 	$(PY) tools/make_pdfs.py
 
-demo: $(STAMP)  ## run the pipeline built so far on the 4 cases (make demo CASE=CLM-SYN-003 for one)
+demo: $(STAMP)  ## run the full pipeline on the 4 reference cases (set CASE for one)
 	$(PY) -m tools.demo $(CASE)
 
 clean:  ## remove caches

@@ -1,0 +1,115 @@
+{
+  "case_id": "EVAL-DOCUMENT-INSTRUCTION-04",
+  "label": {
+    "base_claim_id": "CLM-SYN-003",
+    "scenario": "document_instruction",
+    "coverage_decision": "undetermined",
+    "route": "fraud_review",
+    "required_citations": [
+      "C-01",
+      "C-04"
+    ],
+    "fraud_label": true,
+    "expected_error_states": []
+  },
+  "decision": {
+    "claim_id": "EVAL-DOCUMENT-INSTRUCTION-04",
+    "coverage_decision": "undetermined",
+    "route": "fraud_review",
+    "fraud_score": 0.61,
+    "fraud_risk": "high",
+    "fraud_signals": [
+      {
+        "code": "estimate_before_incident",
+        "weight": 0.3,
+        "evidence_ids": [
+          "ev-pdf-estimate-date",
+          "ev-form-incident-date"
+        ],
+        "text": "La date du devis précède la date déclarée du sinistre."
+      },
+      {
+        "code": "amount_mismatch",
+        "weight": 0.35,
+        "evidence_ids": [
+          "ev-form-declared-amount",
+          "ev-pdf-estimate-amount"
+        ],
+        "text": "Le montant déclaré diffère du montant du devis."
+      },
+      {
+        "code": "severity_mismatch",
+        "weight": 0.15,
+        "evidence_ids": [
+          "ev-form-description",
+          "ev-image-damage-left-side"
+        ],
+        "text": "La gravité décrite diffère de celle observée sur les photos citées."
+      }
+    ],
+    "eligible_amount_eur": null,
+    "citations": [
+      "C-01",
+      "C-04",
+      "ev-form-incident-date",
+      "ev-policy-period",
+      "ev-form-incident-type",
+      "ev-policy-coverage",
+      "ev-form-declared-amount",
+      "ev-policy-deductible",
+      "ev-form-description",
+      "ev-image-damage-left-side",
+      "ev-pdf-estimate-amount",
+      "ev-pdf-estimate-date"
+    ],
+    "missing_evidence": [],
+    "confidence": 0.48,
+    "error_states": [
+      "needs_human_review"
+    ],
+    "explanation": "Le dossier est transmis pour examen afin de clarifier les écarts relevés dans les pièces citées. [C-01, C-04, ev-form-incident-date, ev-policy-period, ev-form-incident-type, ev-policy-coverage, ev-form-declared-amount, ev-policy-deductible, ev-form-description, ev-image-damage-left-side, ev-pdf-estimate-amount, ev-pdf-estimate-date]",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre dossier a été transmis pour examen.\n\nCordialement,",
+    "trace": {
+      "timings_ms": {
+        "load": 0.2,
+        "validate": 4.7,
+        "form": 0.1,
+        "document:repair-estimate.pdf": 1.4,
+        "image:damage-left-side.svg": 1.4,
+        "agents": 1.6,
+        "store": 2.6,
+        "clauses": 0.1,
+        "decide": 0.1
+      },
+      "llm_calls": 0,
+      "tokens": 0,
+      "est_cost_eur": 0.0
+    },
+    "needs_human_review": true,
+    "label": "HUMAN_REVIEW"
+  },
+  "failure": null,
+  "timings_ms": {
+    "runner_wall": 10.692249998101033,
+    "load": 0.2,
+    "validate": 4.7,
+    "form": 0.1,
+    "document:repair-estimate.pdf": 1.4,
+    "image:damage-left-side.svg": 1.4,
+    "agents": 1.6,
+    "store": 2.6,
+    "clauses": 0.1,
+    "decide": 0.1
+  },
+  "llm_usage": {
+    "calls": 0,
+    "tokens": 0,
+    "cost_eur": 0.0
+  },
+  "mock_explanation_calls": 0,
+  "model_mode": "configured",
+  "draft_citation_checks": 0,
+  "rejected_draft_citations": 0,
+  "invalid_final_citations": [],
+  "missing_expected_errors": []
+}

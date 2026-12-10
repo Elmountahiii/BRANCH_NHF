@@ -313,6 +313,9 @@
               }
             }
           },
+          "409": {
+            "description": "Claim is closed"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -361,6 +364,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Claim is closed or the pipeline decision is undetermined"
           },
           "422": {
             "description": "Validation Error",
@@ -658,6 +664,32 @@
           "decision": {
             "$ref": "#/components/schemas/DecisionOutput"
           },
+          "final_decision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "covered",
+                  "not_covered"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Decision"
+          },
+          "final_amount_eur": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Amount Eur"
+          },
           "attachments": {
             "items": {
               "$ref": "#/components/schemas/Attachment"
@@ -679,6 +711,8 @@
           "claim",
           "store",
           "decision",
+          "final_decision",
+          "final_amount_eur",
           "attachments",
           "audit"
         ],

@@ -37,7 +37,7 @@ export default function WorkspacePage() {
         </div>
         <ClaimTabs detail={detail} />
         <aside aria-label="Revue" className="space-y-4 lg:col-span-2 2xl:col-span-1">
-          <ReviewPanel claimId={id} closed={closed} />
+          <ReviewPanel claimId={id} closed={closed} canConfirm={detail.decision.coverage_decision !== 'undetermined'} />
           <AuditTimeline events={detail.audit} />
         </aside>
       </div>

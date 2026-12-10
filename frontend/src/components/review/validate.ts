@@ -6,5 +6,6 @@ export const validReason = (reason: string) => reason.trim().length >= MIN_REASO
 export function parseAmount(text: string): number | null | undefined {
   const clean = text.replace(/\s/g, '').replace(',', '.')
   if (!clean) return null
-  return /^\d+(\.\d{1,2})?$/.test(clean) ? Number(clean) : undefined
+  const amount = Number(clean)
+  return Number.isFinite(amount) && /^\d+(\.\d{1,2})?$/.test(clean) ? amount : undefined
 }

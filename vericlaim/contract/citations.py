@@ -6,6 +6,7 @@ from vericlaim.contract.clauses import Clause, load_clauses
 from vericlaim.models import CoverageDecision, Decision, EvidenceStore
 
 _CITATION = re.compile(r"(?<![\w-])(?:ev-[a-z0-9-]+|C-[0-9]{2})(?![\w-])")
+_CITATION_LIKE = re.compile(r"(?<![\w-])(?:ev-|C-)[\w-]*", re.IGNORECASE)
 _AMOUNT_CITATIONS = ("ev-pdf-estimate-amount", "ev-policy-deductible")
 
 
@@ -24,6 +25,11 @@ def validate_citations(
 def extract_citations(text: str) -> list[str]:
     """Return complete citation tokens, including IDs that may be unknown."""
     return _CITATION.findall(text)
+
+
+def citation_candidates(text: str) -> list[str]:
+    """Find citation-like tokens, including malformed IDs that validation should reject."""
+    return _CITATION_LIKE.findall(text)
 
 
 def check_support(

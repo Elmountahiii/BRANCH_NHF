@@ -1,0 +1,96 @@
+{
+  "case_id": "EVAL-AMOUNT-MISMATCH-03",
+  "label": {
+    "base_claim_id": "CLM-SYN-001",
+    "scenario": "amount_mismatch",
+    "coverage_decision": "undetermined",
+    "route": "fraud_review",
+    "required_citations": [
+      "C-01",
+      "C-04"
+    ],
+    "fraud_label": true,
+    "expected_error_states": []
+  },
+  "decision": {
+    "claim_id": "EVAL-AMOUNT-MISMATCH-03",
+    "coverage_decision": "undetermined",
+    "route": "fraud_review",
+    "fraud_score": 0.35,
+    "fraud_risk": "medium",
+    "fraud_signals": [
+      {
+        "code": "amount_mismatch",
+        "weight": 0.35,
+        "evidence_ids": [
+          "ev-form-declared-amount",
+          "ev-pdf-estimate-amount"
+        ],
+        "text": "Le montant déclaré diffère du montant du devis."
+      }
+    ],
+    "eligible_amount_eur": null,
+    "citations": [
+      "C-01",
+      "C-04",
+      "ev-form-incident-date",
+      "ev-policy-period",
+      "ev-form-incident-type",
+      "ev-policy-coverage",
+      "ev-form-declared-amount",
+      "ev-policy-deductible",
+      "ev-form-description",
+      "ev-image-damage-left-side",
+      "ev-pdf-estimate-amount"
+    ],
+    "missing_evidence": [],
+    "confidence": 0.48,
+    "error_states": [
+      "needs_human_review"
+    ],
+    "explanation": "Le dossier est transmis pour examen afin de clarifier les écarts relevés dans les pièces citées. [C-01, C-04, ev-form-incident-date, ev-policy-period, ev-form-incident-type, ev-policy-coverage, ev-form-declared-amount, ev-policy-deductible, ev-form-description, ev-image-damage-left-side, ev-pdf-estimate-amount]",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre dossier a été transmis pour examen.\n\nCordialement,",
+    "trace": {
+      "timings_ms": {
+        "load": 0.3,
+        "validate": 0.1,
+        "form": 0.1,
+        "document:repair-estimate.txt": 0.2,
+        "image:damage-left-side.svg": 0.2,
+        "agents": 0.4,
+        "store": 2.6,
+        "clauses": 0.1,
+        "decide": 0.1
+      },
+      "llm_calls": 0,
+      "tokens": 0,
+      "est_cost_eur": 0.0
+    },
+    "needs_human_review": true,
+    "label": "HUMAN_REVIEW"
+  },
+  "failure": null,
+  "timings_ms": {
+    "runner_wall": 3.8087909924797714,
+    "load": 0.3,
+    "validate": 0.1,
+    "form": 0.1,
+    "document:repair-estimate.txt": 0.2,
+    "image:damage-left-side.svg": 0.2,
+    "agents": 0.4,
+    "store": 2.6,
+    "clauses": 0.1,
+    "decide": 0.1
+  },
+  "llm_usage": {
+    "calls": 0,
+    "tokens": 0,
+    "cost_eur": 0.0
+  },
+  "mock_explanation_calls": 0,
+  "model_mode": "configured",
+  "draft_citation_checks": 0,
+  "rejected_draft_citations": 0,
+  "invalid_final_citations": [],
+  "missing_expected_errors": []
+}

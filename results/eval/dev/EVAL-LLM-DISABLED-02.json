@@ -48,17 +48,17 @@
       "needs_human_review"
     ],
     "explanation": "Le dossier est transmis pour examen. Pièces manquantes ou illisibles (devis de réparation). [C-03, ev-form-incident-date, ev-policy-period, ev-form-incident-type, ev-policy-coverage, ev-form-declared-amount, ev-policy-deductible, ev-form-description, ev-image-damage-front-bumper]",
-    "letter_draft": "",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre dossier a été transmis pour examen.\n\nCordialement,",
     "trace": {
       "timings_ms": {
-        "load": 25.9,
-        "validate": 4.3,
-        "form": 0.7,
-        "image:damage-front-bumper.svg": 4.9,
-        "agents": 5.0,
-        "store": 6.9,
-        "clauses": 2.7,
-        "decide": 0.3
+        "load": 0.2,
+        "validate": 0.0,
+        "form": 0.1,
+        "image:damage-front-bumper.svg": 0.1,
+        "agents": 0.3,
+        "store": 2.3,
+        "clauses": 0.0,
+        "decide": 0.1
       },
       "llm_calls": 0,
       "tokens": 0,
@@ -69,15 +69,15 @@
   },
   "failure": null,
   "timings_ms": {
-    "runner_wall": 47.74587999963842,
-    "load": 25.9,
-    "validate": 4.3,
-    "form": 0.7,
-    "image:damage-front-bumper.svg": 4.9,
-    "agents": 5.0,
-    "store": 6.9,
-    "clauses": 2.7,
-    "decide": 0.3
+    "runner_wall": 3.2952090114122257,
+    "load": 0.2,
+    "validate": 0.0,
+    "form": 0.1,
+    "image:damage-front-bumper.svg": 0.1,
+    "agents": 0.3,
+    "store": 2.3,
+    "clauses": 0.0,
+    "decide": 0.1
   },
   "llm_usage": {
     "calls": 0,
@@ -86,5 +86,8 @@
   },
   "mock_explanation_calls": 0,
   "model_mode": "disabled",
+  "draft_citation_checks": 0,
+  "rejected_draft_citations": 0,
+  "invalid_final_citations": [],
   "missing_expected_errors": []
 }

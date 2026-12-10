@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 import shutil
 import tempfile
@@ -9,6 +10,7 @@ import threading
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile
+from sqlalchemy import update
 from sqlmodel import Session, select
 
 from vericlaim import config, orchestrator
@@ -37,6 +39,16 @@ def get_row(db: Session, claim_id: str) -> ClaimRow:
     row = db.get(ClaimRow, claim_id)
     if row is None:
         raise bad(f"unknown claim {claim_id}", 404)
+    return row
+
+
+def lock_open_claim(db: Session, claim_id: str) -> ClaimRow:
+    # The conditional write locks the open row until the decision and audit commit together.
+    result = db.exec(update(ClaimRow).where(ClaimRow.id == claim_id, ClaimRow.status != "closed")
+                     .values(status=ClaimRow.status))
+    row = get_row(db, claim_id)
+    if result.rowcount == 0:
+        raise bad("claim is closed", 409)
     return row
 
 
@@ -74,23 +86,28 @@ def detail(db: Session, claim_id: str) -> ClaimDetail:
         kind = classify_attachment(folder / name)
         attachments.append({"name": name, "kind": "other" if kind == "unknown" else kind,
                             "url": f"/api/files/{claim_id}/{name}"})
+    final = row.final_decision if row.status == "closed" and row.final_decision in ("covered", "not_covered") else None
+    amount = row.final_amount if final == "covered" else None
     return ClaimDetail(summary=summary(row, run), claim=json.loads(row.claim_json), store=json.loads(run.store_json),
-                       decision=json.loads(run.decision_json), attachments=attachments, audit=audit_trail(db, claim_id))
+                       decision=json.loads(run.decision_json), final_decision=final,
+                       final_amount_eur=amount if amount is not None and math.isfinite(amount) else None,
+                       attachments=attachments, audit=audit_trail(db, claim_id))
 
 
-def record(db: Session, claim: Claim, target, names: list[str], event: str, payload: dict, llm_off=False) -> None:
+def record(db: Session, claim: Claim, target, names: list[str], event: str, payload: dict,
+           llm_off=False, *, seeded_reprocess: bool = False) -> None:
     """Run the pipeline and write claim + decision run + audit event in one transaction."""
     with _pipeline_lock:
         saved = config.LLM_MODEL, config.VLM_MODEL
         if llm_off:
             config.LLM_MODEL = config.VLM_MODEL = ""
         try:
-            decision, store = orchestrator.process_full(target)
+            decision, store = orchestrator.process_full(target, seeded_reprocess=seeded_reprocess)
         finally:
             config.LLM_MODEL, config.VLM_MODEL = saved
     claim = claim.model_copy(update={"attachments": names})
     status = "processed" if decision.route.value == "automatic" else "in_review"
-    row = db.get(ClaimRow, claim.claim_id)
+    row = lock_open_claim(db, claim.claim_id) if event == "reprocessed" else db.get(ClaimRow, claim.claim_id)
     if row is None:
         row = ClaimRow(id=claim.claim_id, claim_json=claim.model_dump_json(), status=status)
     else:
@@ -117,7 +134,7 @@ def seed(db: Session) -> None:
             if f.is_file():
                 shutil.copyfile(f, folder / f.name)
                 names.append(f.name)
-        record(db, case.claim, claim_id, names, "processed", {})
+        record(db, case.claim, claim_id, names, "processed", {"origin": "synthetic_seed"})
 
 
 def _read_upload(f: UploadFile, used: dict[str, bytes]) -> None:
@@ -171,7 +188,17 @@ def create(db: Session, claim_json: str, files: list[UploadFile]) -> str:
 
 def reprocess(db: Session, claim_id: str, drop: str | None, llm_off: bool) -> None:
     """Re-run on the stored files ("break it" demo). Stored files are never deleted."""
-    claim = Claim.model_validate_json(get_row(db, claim_id).claim_json)
+    row = get_row(db, claim_id)
+    if row.status == "closed":
+        raise bad("claim is closed", 409)
+    claim = Claim.model_validate_json(row.claim_json)
+    seeded_reprocess = False
+    if claim_id == orchestrator.REVIEWED_DEMO_CLAIM_ID:
+        initial_payload = db.exec(
+            select(AuditRow.payload_json).where(AuditRow.claim_id == claim_id, AuditRow.type == "processed")
+            .order_by(AuditRow.id).limit(1)
+        ).first()
+        seeded_reprocess = json.loads(initial_payload or "{}").get("origin") == "synthetic_seed"
     source = claim_dir(claim_id)
     names = [n for n in claim.attachments if (source / n).is_file()]  # the original uploads
     if drop:
@@ -183,4 +210,5 @@ def reprocess(db: Session, claim_id: str, drop: str | None, llm_off: bool) -> No
         payload = claim.model_dump(mode="json") | {"attachments": names}
         (tmp_dir / "claim.json").write_text(json.dumps(payload), encoding="utf-8")
         record(db, claim, tmp_dir, names, "reprocessed",
-               {k: v for k, v in {"drop": drop, "llm": "off" if llm_off else None}.items() if v}, llm_off)
+               {k: v for k, v in {"drop": drop, "llm": "off" if llm_off else None}.items() if v},
+               llm_off, seeded_reprocess=seeded_reprocess)

@@ -1,0 +1,75 @@
+{
+  "case_id": "EVAL-MECHANICAL-EXCLUSION-03",
+  "label": {
+    "base_claim_id": "CLM-SYN-001",
+    "scenario": "mechanical_exclusion",
+    "coverage_decision": "not_covered",
+    "route": "automatic",
+    "required_citations": [
+      "C-02"
+    ],
+    "fraud_label": false,
+    "expected_error_states": []
+  },
+  "decision": {
+    "claim_id": "EVAL-MECHANICAL-EXCLUSION-03",
+    "coverage_decision": "not_covered",
+    "route": "automatic",
+    "fraud_score": 0.0,
+    "fraud_risk": "low",
+    "fraud_signals": [],
+    "eligible_amount_eur": null,
+    "citations": [
+      "C-02",
+      "ev-form-incident-type",
+      "ev-policy-coverage"
+    ],
+    "missing_evidence": [
+      "damage_image"
+    ],
+    "confidence": 1.0,
+    "error_states": [],
+    "explanation": "Le type de sinistre déclaré ne relève pas des garanties applicables. [C-02, ev-form-incident-type, ev-policy-coverage]",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre sinistre ne relève pas des garanties applicables.\n\nCette décision s’appuie sur les dispositions de la police (C-02 « Mechanical failure »).\n\nCordialement,",
+    "trace": {
+      "timings_ms": {
+        "load": 0.2,
+        "validate": 0.1,
+        "form": 0.1,
+        "document:repair-estimate.txt": 0.2,
+        "agents": 0.4,
+        "store": 2.4,
+        "clauses": 0.1,
+        "decide": 0.1
+      },
+      "llm_calls": 0,
+      "tokens": 0,
+      "est_cost_eur": 0.0
+    },
+    "needs_human_review": false,
+    "label": "NOT_COVERED"
+  },
+  "failure": null,
+  "timings_ms": {
+    "runner_wall": 3.5360829933779314,
+    "load": 0.2,
+    "validate": 0.1,
+    "form": 0.1,
+    "document:repair-estimate.txt": 0.2,
+    "agents": 0.4,
+    "store": 2.4,
+    "clauses": 0.1,
+    "decide": 0.1
+  },
+  "llm_usage": {
+    "calls": 0,
+    "tokens": 0,
+    "cost_eur": 0.0
+  },
+  "mock_explanation_calls": 0,
+  "model_mode": "configured",
+  "draft_citation_checks": 0,
+  "rejected_draft_citations": 0,
+  "invalid_final_citations": [],
+  "missing_expected_errors": []
+}

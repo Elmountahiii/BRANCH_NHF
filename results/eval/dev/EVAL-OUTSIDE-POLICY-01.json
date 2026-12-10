@@ -28,18 +28,18 @@
     "confidence": 1.0,
     "error_states": [],
     "explanation": "Le sinistre est survenu en dehors de la période de couverture. [C-01, ev-form-incident-date, ev-policy-period]",
-    "letter_draft": "",
+    "letter_draft": "PROJET - NON CONTRACTUEL\n\nMadame, Monsieur,\n\nVotre sinistre ne relève pas des garanties applicables.\n\nCette décision s’appuie sur les dispositions de la police (C-01 « Collision damage »).\n\nCordialement,",
     "trace": {
       "timings_ms": {
-        "load": 23.0,
-        "validate": 6.4,
-        "form": 0.9,
-        "document:repair-estimate.txt": 3.0,
-        "image:damage-left-side.svg": 4.4,
-        "agents": 4.5,
-        "store": 6.9,
-        "clauses": 2.1,
-        "decide": 0.2
+        "load": 0.4,
+        "validate": 0.1,
+        "form": 0.3,
+        "image:damage-left-side.svg": 0.5,
+        "document:repair-estimate.txt": 0.5,
+        "agents": 0.9,
+        "store": 2.5,
+        "clauses": 0.1,
+        "decide": 0.1
       },
       "llm_calls": 0,
       "tokens": 0,
@@ -50,16 +50,16 @@
   },
   "failure": null,
   "timings_ms": {
-    "runner_wall": 48.08269600107451,
-    "load": 23.0,
-    "validate": 6.4,
-    "form": 0.9,
-    "document:repair-estimate.txt": 3.0,
-    "image:damage-left-side.svg": 4.4,
-    "agents": 4.5,
-    "store": 6.9,
-    "clauses": 2.1,
-    "decide": 0.2
+    "runner_wall": 4.86908400489483,
+    "load": 0.4,
+    "validate": 0.1,
+    "form": 0.3,
+    "image:damage-left-side.svg": 0.5,
+    "document:repair-estimate.txt": 0.5,
+    "agents": 0.9,
+    "store": 2.5,
+    "clauses": 0.1,
+    "decide": 0.1
   },
   "llm_usage": {
     "calls": 0,
@@ -68,5 +68,8 @@
   },
   "mock_explanation_calls": 0,
   "model_mode": "configured",
+  "draft_citation_checks": 0,
+  "rejected_draft_citations": 0,
+  "invalid_final_citations": [],
   "missing_expected_errors": []
 }

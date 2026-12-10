@@ -1,17 +1,21 @@
 # Checklist de rendu
 
-## A remettre
+## Éléments vérifiés
 
-- [ ] depot lisible avec instructions d'installation ;
-- [ ] prototype executable sur au moins un dossier complet ;
-- [ ] schema ou contrat de l'EvidenceStore ;
-- [ ] au moins une decision avec citations verifiables ;
-- [ ] score de fraude et explication des signaux ;
-- [ ] cas d'erreur ou de revue humaine ;
-- [ ] evaluation avec protocole et chiffres ;
-- [ ] limites, cout, latence et risques ;
-- [ ] presentation de 5 a 8 minutes ;
-- [ ] aucune donnee personnelle ni secret dans le depot.
+- [x] Instructions d’installation et commandes de reproduction. [Guide](README.md#reproduire-la-démonstration-et-lévaluation)
+- [x] Prototype exécuté sur les quatre dossiers de référence avec l’API et une base SQLite neuve. [File des dossiers](docs/demo/screenshots/01-file-des-dossiers.jpg)
+- [x] Schéma EvidenceStore et décision citant ses preuves. [Schéma](contracts/evidence-store.schema.json) · [Preuves à l’écran](docs/demo/screenshots/03-preuves-et-provenance.jpg)
+- [x] Score de risque expliqué par des incohérences citables. [Signaux](docs/demo/screenshots/05-signaux-incoherence.jpg)
+- [x] Cas dégradé et revue humaine. Le devis manquant déclenche la revue, la demande de pièces garde le dossier ouvert et le résultat du gestionnaire persiste après rechargement. [Cas dégradé](docs/demo/screenshots/04-cas-degrade.jpg) · [Décision du gestionnaire](docs/demo/screenshots/08-decision-du-gestionnaire.jpg)
+- [x] Protocole et chiffres vérifiés sur les deux jeux d’évaluation. [Rapport](results/eval-report.md)
+- [x] Limites, coût, latence et risques documentés. [Limites](docs/report/limitations.md)
+- [x] Déroulé de 6 min 40 et captures prêts pour la soutenance. [Déroulé et captures](docs/demo/README.md)
+- [x] Dossiers et captures de démonstration synthétiques. Contrôle local des chemins sensibles et des motifs courants de secrets dans les sources versionnées effectué.
+
+## Avant l’envoi
+
+- [ ] Répéter le déroulé à deux avec le chronomètre.
+- [ ] Remettre le lien du dépôt et les pièces demandées via le canal de rendu de l’équipe.
 
 ## Format de demonstration
 

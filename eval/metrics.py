@@ -43,6 +43,8 @@ def summarize(records: list[dict]) -> dict:
     routes = _confusion(records, "route")
     decisions = [record["decision"] for record in records if record["decision"] is not None]
     failures = [dict(case_id=record["case_id"], **record["failure"]) for record in records if record["failure"]]
+    final_citations = [record["invalid_final_citations"] for record in records
+                       if record.get("invalid_final_citations") is not None]
     required_count = matching_count = expected_errors = recorded_errors = 0
     tp = fp = fn = tn = failed_negatives = 0
     missing_errors = {}
@@ -82,8 +84,9 @@ def summarize(records: list[dict]) -> dict:
         "coverage_accuracy": accuracy(coverage), "coverage_confusion": coverage,
         "route_accuracy": accuracy(routes), "route_confusion": routes,
         "human_review_rate": _ratio(sum(row["route"] != "automatic" for row in decisions), len(decisions)),
-        "invalid_citation_rate": _ratio(sum("citation_invalid" in row["error_states"] for row in decisions),
-                                        len(decisions)),
+        "rejected_draft_citation_rate": _ratio(sum(row.get("rejected_draft_citations", 0) for row in records),
+                                               sum(row.get("draft_citation_checks", 0) for row in records)),
+        "invalid_final_citation_rate": _ratio(sum(bool(ids) for ids in final_citations), len(final_citations)),
         "required_clause_recall": _ratio(matching_count, required_count),
         "expected_error_state_recall": _ratio(recorded_errors, expected_errors),
         "missing_expected_errors": missing_errors,
@@ -120,10 +123,11 @@ def render_markdown(report: dict) -> str:
     """Render both split reports with their independent run configurations."""
     lines = [
         "# VeriClaim pipeline evaluation", "",
-        "Accuracy includes failures. Review and recorded citation-error rates use returned decisions. "
-        "Clause recall uses all required clauses. Fraud positives are expected fraud-review routes, "
-        "and failures on those cases count as false negatives. Direct evidence-ID validation and "
-        "per-agent failure rates require telemetry beyond the returned Decision.", "",
+        "Accuracy includes failures. Clause recall uses all required clauses. Fraud positives are expected "
+        "fraud-review routes. Failures on those cases count as false negatives.", "",
+        "Draft citation rejection counts rejected explanations per draft checked, including mocked attempts. "
+        "The invalid final citation rate counts decisions with invalid IDs per decision checked against its "
+        "evidence store and policy. The check covers the structured citations, final explanation and letter.", "",
     ]
     for split in ("dev", "test"):
         if split not in report["splits"]:
@@ -137,9 +141,10 @@ def render_markdown(report: dict) -> str:
         for name, value in result["configuration"].items():
             lines.append(f"| {name.replace('_', ' ')} | {_display(value)} |")
         lines.extend(["", "| Metric | Result |", "| --- | --- |"])
-        for name in ("coverage_accuracy", "route_accuracy", "human_review_rate", "invalid_citation_rate",
+        for name in ("coverage_accuracy", "route_accuracy", "human_review_rate", "rejected_draft_citation_rate",
+                     "invalid_final_citation_rate",
                      "required_clause_recall", "expected_error_state_recall"):
-            lines.append(f"| {name.replace('_', ' ')} | {_format_ratio(metrics[name])} |")
+            lines.append(f"| {name.replace('_', ' ')} | {_format_ratio(metrics.get(name, _ratio(0, 0)))} |")
         for name in ("precision", "recall", "f1"):
             lines.append(f"| Fraud {name} | {_format_ratio(metrics['fraud'][name])} |")
         lines.extend(["| Agent failure rate | Unmeasured |", ""])

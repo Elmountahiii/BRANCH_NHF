@@ -10,7 +10,7 @@ import { useReview } from '@/hooks/useReview'
 
 type Form = 'override' | 'request_documents'
 
-export function ReviewPanel({ claimId, closed }: { claimId: string; closed: boolean }) {
+export function ReviewPanel({ claimId, closed, canConfirm }: { claimId: string; closed: boolean; canConfirm: boolean }) {
   const [reviewer, setReviewer] = useState('')
   const [form, setForm] = useState<Form | null>(null)
   const review = useReview(claimId)
@@ -27,9 +27,12 @@ export function ReviewPanel({ claimId, closed }: { claimId: string; closed: bool
         ) : (
           <Input aria-label="Votre nom" placeholder="Votre nom (obligatoire)" value={reviewer} onChange={(e) => setReviewer(e.target.value)} />
         )}
-        <Button className="w-full" disabled={disabled} onClick={() => submit({ action: 'confirm', reviewer: name, final_decision: null })}>
+        <Button className="w-full" disabled={disabled || !canConfirm} onClick={() => submit({ action: 'confirm', reviewer: name })}>
           Confirmer la décision
         </Button>
+        {!closed && !canConfirm && (
+          <p className="text-sm text-muted-foreground">Choisissez une décision finale pour clôturer le dossier.</p>
+        )}
         <Button variant="outline" className="w-full" disabled={disabled} onClick={() => setForm('override')}>Corriger…</Button>
         <Button variant="outline" className="w-full" disabled={disabled} onClick={() => setForm('request_documents')}>Demander des pièces…</Button>
       </CardContent>
@@ -39,7 +42,7 @@ export function ReviewPanel({ claimId, closed }: { claimId: string; closed: bool
           <DialogTitle>{form === 'override' ? 'Corriger la décision' : 'Demander des pièces'}</DialogTitle>
           <DialogDescription>
             {form === 'override'
-              ? 'La décision d’origine est conservée ; le résultat final est enregistré à part.'
+              ? 'Enregistrez la décision finale et le motif de la correction.'
               : 'Précisez les pièces attendues. Le dossier reste ouvert.'}
           </DialogDescription>
           {form === 'override' && <OverrideForm reviewer={name} busy={review.isPending} onSubmit={submit} />}

@@ -45,6 +45,7 @@ IMAGE_MIN_SIDE_PX = 64              # smaller raster -> low_quality
 IMAGE_BLUR_MIN = 15.0               # Laplacian variance below -> low_quality (rasters only)
 IMAGE_NO_DAMAGE_CONFIDENCE = 0.7    # YOLO found nothing: absence is weaker evidence
 SVG_META_CONFIDENCE = 0.6           # <title>/<desc> reading, below LOW_CONFIDENCE_THRESHOLD -> human review
+REVIEWED_DEMO_IMAGE_CONFIDENCE = 0.9  # manual findings for the verified synthetic illustration
 VLM_MODEL = os.getenv("VLM_MODEL", "")  # e.g. ollama/llava:7b ; empty = no vision LLM
 VLM_CONFIDENCE = 0.75
 

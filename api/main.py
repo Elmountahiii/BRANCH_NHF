@@ -80,38 +80,49 @@ def get_claim(id: str, db: Session = Depends(session)):
     return claims.detail(db, id)
 
 
-@app.post("/api/claims/{id}/reprocess", response_model=ClaimDetail, operation_id="reprocessClaim")
+@app.post("/api/claims/{id}/reprocess", response_model=ClaimDetail, operation_id="reprocessClaim",
+          responses={409: {"description": "Claim is closed"}})
 def reprocess_claim(id: str, drop: Literal["estimate", "image"] | None = None, llm: Literal["off"] | None = None,
                     db: Session = Depends(session)):
     claims.reprocess(db, id, drop, llm == "off")
     return claims.detail(db, id)
 
 
-@app.post("/api/claims/{id}/review", response_model=AuditEvent, operation_id="reviewClaim")
+@app.post("/api/claims/{id}/review", response_model=AuditEvent, operation_id="reviewClaim",
+          responses={409: {"description": "Claim is closed or the pipeline decision is undetermined"}})
 def review_claim(id: str, body: ReviewAction, db: Session = Depends(session)):
-    row = claims.get_row(db, id)
-    if row.status == "closed":
-        raise claims.bad("claim is closed", 409)
+    row = claims.lock_open_claim(db, id)
     reason = (body.reason or "").strip()
+    reviewer = body.reviewer.strip()
     if body.action != "confirm" and len(reason) < 10:
         raise claims.bad("a reason of at least 10 characters is required")
     if body.action == "override" and body.final_decision is None:
         raise claims.bad("final_decision is required to override")
-    if not body.reviewer.strip():
+    if not reviewer:
         raise claims.bad("reviewer is required")
 
-    decision = json.loads(claims.latest_run(db, id).decision_json)  # the original Decision is never modified
-    if body.action == "override":
-        row.status, row.final_decision = "closed", body.final_decision
-        row.final_amount = body.eligible_amount_eur if body.final_decision == "covered" else None
-    elif body.action == "confirm":
-        row.status, row.final_decision = "closed", decision["coverage_decision"]
-        row.final_amount = decision["eligible_amount_eur"]
+    payload = {"action": body.action, "reviewer": reviewer}
+    if reason:
+        payload["reason"] = reason
+    if body.action == "request_documents":
+        row.status = "in_review"
+    else:
+        final, amount = body.final_decision, body.eligible_amount_eur
+        if body.action == "confirm":
+            decision = json.loads(claims.latest_run(db, id).decision_json)
+            final, amount = decision["coverage_decision"], decision["eligible_amount_eur"]
+            if final not in ("covered", "not_covered"):
+                raise claims.bad("a final decision is required to close this claim", 409)
+        row.status, row.final_decision = "closed", final
+        row.final_amount = amount if final == "covered" else None
+        payload["final_decision"] = row.final_decision
+        if row.final_amount is not None:
+            payload["eligible_amount_eur"] = row.final_amount
     db.add(row)
-    event = AuditRow(claim_id=id, actor=body.reviewer.strip(),
+    event = AuditRow(claim_id=id, actor=reviewer,
                      type={"confirm": "confirmed", "override": "overridden",
                            "request_documents": "documents_requested"}[body.action],
-                     payload_json=json.dumps(body.model_dump(exclude_none=True) | ({"reason": reason} if reason else {})))
+                     payload_json=json.dumps(payload))
     db.add(event)
     db.commit()  # status and audit row in the same transaction
     db.refresh(event)
