@@ -17,6 +17,25 @@ Ce depot est le kit de depart des equipes. Il contient le sujet, le perimetre re
 
 ## Reproduire la démonstration et l’évaluation
 
+### Lancer l’application avec l’analyse des photos
+
+Sur macOS ou Linux, installez Node.js et `make`, ainsi que `uv` ou Python 3.13.
+Placez les poids YOLO de l’équipe dans `models/best_new.pt`, ou indiquez leur
+chemin dans `IMAGE_YOLO_WEIGHTS`. Depuis la racine du dépôt, lancez :
+
+```bash
+./run-vericlaim.sh
+```
+
+Le script installe les dépendances dans `.venv-vision`, vérifie les poids et
+démarre l’API et le frontend. Ouvrez [VeriClaim](http://localhost:5173) et
+joignez une photo JPG ou PNG à un dossier de test. Pour relancer un dossier
+déjà soumis, choisissez **Mode démo → Retraiter normalement**. Arrêtez les
+serveurs avec `Ctrl+C`. Pour une démonstration avec les illustrations
+synthétiques, `make run` reste disponible.
+
+### Lancer les cas synthétiques en ligne de commande
+
 Installez Python et `make`, puis lancez les commandes suivantes depuis la racine. Le premier `make demo` installe les dépendances Python dans l’environnement local avec `uv` ou `pip`. La démonstration affiche les décisions, le parcours, le risque et les citations des quatre cas de référence avec les modèles de langage désactivés.
 
 ```bash

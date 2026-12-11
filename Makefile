@@ -20,7 +20,7 @@ export UV_CACHE_DIR ?= /tmp/vericlaim-uv-cache
 export UV_LINK_MODE ?= copy
 
 .DEFAULT_GOAL := help
-.PHONY: help all setup run backend frontend test test-a1 test-a2 test-a3 pdfs demo clean distclean
+.PHONY: help all setup vision run backend frontend test test-a1 test-a2 test-a3 pdfs demo clean distclean
 
 help:  ## list targets
 	@grep -E "^[a-z0-9-]+:.*##" $(MAKEFILE_LIST) | awk -F ":.*## " '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -45,6 +45,16 @@ $(WEB_STAMP): frontend/package.json frontend/package-lock.json
 
 setup: $(STAMP) $(WEB_STAMP) .env  ## install Python + frontend dependencies and create .env
 
+$(VENV)/.vision-installed: $(STAMP)
+	@if command -v uv >/dev/null; then \
+		uv pip install --python $(PY) ultralytics; \
+	else \
+		$(PY) -m pip install ultralytics; \
+	fi
+	@touch $@
+
+vision: $(VENV)/.vision-installed  ## install YOLO in the selected Python environment
+
 run: setup  ## start backend (:8000) and frontend (:5173); Ctrl+C stops both
 	@echo "App: http://localhost:5173   API docs: http://localhost:8000/docs"
 	@$(MAKE) --no-print-directory -j2 backend frontend
@@ -53,7 +63,7 @@ backend: $(STAMP) .env  ## start the API only
 	$(PY) -m uvicorn api.main:app --port 8000 --env-file .env --reload --reload-dir api --reload-dir vericlaim
 
 frontend: $(WEB_STAMP)  ## start the React app only, against the live API
-	VITE_USE_MOCKS=false $(NPM) --prefix frontend run dev
+	VITE_USE_MOCKS=false $(NPM) --prefix frontend run dev -- --strictPort
 
 test: $(STAMP)  ## run the whole test suite
 	$(PY) -m pytest -q

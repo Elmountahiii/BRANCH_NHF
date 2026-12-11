@@ -1,0 +1,14 @@
+{
+  "claim_id": "CLM-UPLOAD-01",
+  "policy_id": "POL-SYN-AUTO-001",
+  "incident": {
+    "date": "2026-11-17",
+    "type": "collision",
+    "description": "Side impact damaged the front passenger door and window."
+  },
+  "estimated_amount_eur": 1850,
+  "attachments": [
+    "damaged-car-door.jpg",
+    "repair-estimate.txt"
+  ]
+}

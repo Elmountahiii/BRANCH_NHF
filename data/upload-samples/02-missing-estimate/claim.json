@@ -1,0 +1,13 @@
+{
+  "claim_id": "CLM-UPLOAD-02",
+  "policy_id": "POL-SYN-AUTO-002",
+  "incident": {
+    "date": "2026-11-20",
+    "type": "collision",
+    "description": "Front impact at low speed."
+  },
+  "estimated_amount_eur": 4200,
+  "attachments": [
+    "damage-front-bumper.svg"
+  ]
+}

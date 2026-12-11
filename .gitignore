@@ -25,6 +25,7 @@ __pycache__/
 .pytest_cache/
 .venv/
 .venv-win/
+.venv-vision/
 .next/
 node_modules/
 models/*.pt
