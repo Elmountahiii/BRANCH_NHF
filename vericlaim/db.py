@@ -22,7 +22,7 @@ class UserRow(SQLModel, table=True):
     role: str
     salt: str
     password_hash: str
-    verified: bool = False
+    verified: bool = False  # legacy column retained for existing databases
     created_at: str = Field(default_factory=utcnow)
 
 

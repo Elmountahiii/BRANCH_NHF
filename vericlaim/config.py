@@ -38,7 +38,6 @@ MAX_UPLOAD_FILES = 10
 # Login. Accounts live in the database; staff are created with: python -m tools.add_user <name> <role>
 AUTH_REQUIRED = os.getenv("AUTH_REQUIRED", "").lower() in ("1", "true", "yes")
 SESSION_HOURS = 8
-VERIFY_LINK_HOURS = 24
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "").lower() in ("1", "true", "yes")  # set it behind HTTPS
 SESSION_SECRET = os.getenv("SESSION_SECRET", "") or secrets.token_hex(32)  # random: a restart signs everyone out
 

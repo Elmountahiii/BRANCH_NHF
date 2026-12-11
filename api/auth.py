@@ -1,4 +1,4 @@
-"""Accounts in the database, signed session cookie, email verification and roles.
+"""Accounts in the database, signed session cookies and roles.
 
 client: self-registered; files claims and sees only their own.
 agent: reads and files all claims. reviewer: also reviews, reprocesses and loads the demo cases.
@@ -11,22 +11,19 @@ import hmac
 import re
 import secrets
 import time
-from urllib.parse import quote
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
-from vericlaim import config, mailer
+from vericlaim import config
 from vericlaim.db import UserRow, get_engine
 
 ROLES = ("client", "agent", "reviewer")
 COOKIE = "vericlaim_session"
 EMAIL_RE = re.compile(r"^[^@\s|]+@[^@\s|]+\.[^@\s|]+$")
-RESEND_AFTER_S = 60
 router = APIRouter(prefix="/api/auth")
-_last_mail: dict[str, float] = {}  # one verification email per address per minute
 
 
 class User(BaseModel):
@@ -88,7 +85,7 @@ def _read_cookie(request: Request) -> User | None:
     opened = _open_token("session", request.cookies.get(COOKIE, ""))
     account = _account(opened[0]) if opened else None
     # role read each time, so removing or changing an account takes effect at once
-    return User(name=account.name, role=account.role) if account and account.verified else None
+    return User(name=account.name, role=account.role) if account else None
 
 
 def current_user(request: Request) -> User | None:
@@ -120,44 +117,24 @@ def me(request: Request):
 
 
 @router.post("/register", response_model=Message, operation_id="register")
-def register(body: Registration, tasks: BackgroundTasks):
+def register(body: Registration):
     email = body.email.strip().lower()
-    if not config.AUTH_REQUIRED or not config.SMTP_HOST:
-        raise HTTPException(503, "registration is not available: login and email must be configured")
+    if not config.AUTH_REQUIRED:
+        raise HTTPException(503, "registration is not available when login is disabled")
     if not EMAIL_RE.match(email):
         raise HTTPException(422, "invalid email address")
-    # the same answer whether or not the address already has an account
-    answer = Message(message="Si cette adresse n'a pas encore de compte, un lien de confirmation vient d'être envoyé.")
-    if time.time() - _last_mail.get(email, 0) < RESEND_AFTER_S:
-        return answer
+    account = UserRow(name=email, email=email, role="client", salt="", password_hash="")
+    set_password(account, body.password)
     with Session(get_engine()) as db:
-        account = db.get(UserRow, email)
-        if account and account.verified:
-            return answer
-        account = account or UserRow(name=email, email=email, role="client", salt="", password_hash="")
-        set_password(account, body.password)  # unverified: the newest registration wins, older links die
-        token = _token("verify", email, account.password_hash[:16], config.VERIFY_LINK_HOURS)
-        link = f"{config.APP_URL}/api/auth/verify?token={quote(token, safe='')}"  # mail apps cut at | and @
         db.add(account)
-        db.commit()
-    _last_mail[email] = time.time()
-    tasks.add_task(mailer.send, email, "VeriClaim : confirmez votre adresse",
-                   f"Bonjour,\n\nPour activer votre compte, ouvrez ce lien :\n{link}\n\n"
-                   "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n\nVeriClaim")
-    return answer
-
-
-@router.get("/verify", operation_id="verifyEmail")
-def verify(token: str):
-    opened = _open_token("verify", token)
-    with Session(get_engine()) as db:
-        account = db.get(UserRow, opened[0]) if opened else None
-        if not account or account.password_hash[:16] != opened[1]:
-            raise HTTPException(400, "this link is no longer valid")
-        account.verified = True
-        db.add(account)
-        db.commit()
-    return RedirectResponse(f"{config.APP_URL}/?verified=1", status_code=303)
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            if db.get(UserRow, email) is None:
+                raise
+    # Use the same response for a duplicate address and keep the existing password.
+    return Message(message="Vous pouvez vous connecter avec le mot de passe de votre compte.")
 
 
 @router.post("/login", response_model=SessionInfo, operation_id="login")
@@ -169,8 +146,6 @@ def login(body: Credentials, response: Response):
     if not account or not hmac.compare_digest(given, account.password_hash):
         time.sleep(1)  # slows guessing
         raise HTTPException(401, "wrong name or password")
-    if not account.verified:
-        raise HTTPException(403, "confirm your email address first")
     response.set_cookie(COOKIE, _token("session", account.name, "", config.SESSION_HOURS), httponly=True,
                         samesite="lax", secure=config.COOKIE_SECURE, max_age=config.SESSION_HOURS * 3600)
     return SessionInfo(login_required=True, user=User(name=account.name, role=account.role))

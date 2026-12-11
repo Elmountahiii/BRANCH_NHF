@@ -12,8 +12,7 @@ function LoginForm() {
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState(new URLSearchParams(location.search).has('verified')
-    ? 'Adresse confirmée. Vous pouvez vous connecter.' : '')
+  const [notice, setNotice] = useState('')
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')

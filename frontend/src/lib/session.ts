@@ -19,9 +19,8 @@ async function call<T>(path: string, body?: object, method = 'POST'): Promise<T>
 
 const ERRORS: Record<number, string> = {
   401: 'Nom ou mot de passe incorrect',
-  403: 'Confirmez d’abord votre adresse e-mail (voir le message reçu)',
   422: 'Adresse e-mail invalide ou mot de passe trop court (8 caractères minimum)',
-  503: 'Inscription indisponible : l’envoi d’e-mails n’est pas configuré',
+  503: 'L’inscription est indisponible',
 }
 
 /** The session cookie is HttpOnly: the browser sends it, this code never reads it. */

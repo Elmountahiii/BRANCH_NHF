@@ -29,7 +29,7 @@ Types: run `python tools/export_openapi.py` -> `frontend/src/api/openapi.json`, 
 
 ## Login (`AUTH_REQUIRED=true`)
 GET /api/auth/me, POST /api/auth/login {name, password}, POST /api/auth/logout -> {login_required, user}.
-Protected routes require an HttpOnly session cookie and return 401 when it is missing. Create staff accounts with `python -m tools.add_user <name> agent|reviewer`. Agents can read and create claims. Reviewers can also review, reprocess, and seed claims. Clients register with `POST /api/auth/register` and confirm by email. Clients can create claims and see their own claims.
+Protected routes require an HttpOnly session cookie and return 401 when it is missing. Create staff accounts with `python -m tools.add_user <name> agent|reviewer`. Agents can read and create claims. Reviewers can also review, reprocess, and seed claims. Clients register with `POST /api/auth/register` using their email and password. They can sign in immediately to create claims and see their own claims.
 
 ## Rules
 - POST /api/claims refuses an incident date in the future (422). claim JSON may carry `photo_zones` {file name: zone}.

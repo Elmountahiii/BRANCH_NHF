@@ -233,9 +233,9 @@ def test_photo_zone_is_kept_and_a_reused_photo_goes_to_fraud_review():
     assert image["attributes"]["zone"] == "lateral gauche"
 
 
-def _account(name, role, email=None, password="test-pass-123"):
+def _account(name, role, email=None, password="test-pass-123", *, verified=True):
     with Session(db.get_engine()) as session:
-        account = db.UserRow(name=name, role=role, email=email, salt="", password_hash="", verified=True)
+        account = db.UserRow(name=name, role=role, email=email, salt="", password_hash="", verified=verified)
         set_password(account, password)
         session.add(account)
         session.commit()
@@ -264,13 +264,28 @@ def test_login_and_roles(monkeypatch):
     assert client.get("/api/claims").status_code == 401
 
 
-def test_register_confirm_by_email_then_see_only_own_claims(monkeypatch):
+@pytest.mark.parametrize("legacy_account", [False, True], ids=["new", "previously-unverified"])
+def test_registration_without_smtp_preserves_existing_password(monkeypatch, legacy_account):
+    monkeypatch.setattr(config, "AUTH_REQUIRED", True)
+    monkeypatch.setattr("api.auth.time.sleep", lambda _: None)
+    email = "driver@example.test"
+    if legacy_account:
+        _account(email, "client", email=email, verified=False)
+    else:
+        assert client.post("/api/auth/register", json={"email": email, "password": "test-pass-123"}).status_code == 200
+
+    assert client.post("/api/auth/register", json={"email": email.upper(), "password": "different-pass"}).status_code == 200
+    assert _login(email, "different-pass").status_code == 401
+    assert _login(email).json()["user"] == {"name": email, "role": "client"}
+    assert client.get("/api/claims").json() == []
+
+
+def test_register_then_see_only_own_claims_and_receive_claim_notifications(monkeypatch):
     sent = []
     monkeypatch.setattr(config, "AUTH_REQUIRED", True)
     monkeypatch.setattr(config, "SMTP_HOST", "smtp.test")
     monkeypatch.setattr(config, "APP_URL", "http://testserver")
     monkeypatch.setattr("vericlaim.mailer.send", lambda to, subject, body: sent.append((to, subject, body)))
-    monkeypatch.setattr("api.auth._last_mail", {})
     _account("bob", "reviewer")
     _login("bob")
     client.post("/api/claims/seed")
@@ -278,11 +293,7 @@ def test_register_confirm_by_email_then_see_only_own_claims(monkeypatch):
 
     who = {"email": "Driver@Example.test", "password": "test-pass-123"}
     assert client.post("/api/auth/register", json=who).status_code == 200
-    assert _login("driver@example.test").status_code == 403  # not confirmed yet
-    link = next(word for word in sent[-1][2].split() if word.startswith("http"))
-    assert not set("|@") & set(link.split("token=")[1])  # or mail apps cut the link
-    assert client.get(link.replace("token=", "token=x"), follow_redirects=False).status_code == 400
-    assert client.get(link, follow_redirects=False).status_code == 303
+    assert not sent
     assert _login("driver@example.test").json()["user"]["role"] == "client"
 
     assert client.get("/api/claims").json() == []
