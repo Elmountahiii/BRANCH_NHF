@@ -1,17 +1,20 @@
-import { api, type Attachment } from '@/api'
-import { ImageViewer } from '@/components/workspace/ImageViewer'
+import { api, type Attachment, type Evidence } from '@/api'
+import { ImageViewer, type Box } from '@/components/workspace/ImageViewer'
 import { TextPreview } from '@/components/workspace/TextPreview'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
-function Preview({ file }: { file: Attachment }) {
+function Preview({ file, boxes }: { file: Attachment; boxes: Box[] }) {
   const url = api.fileUrl(file.url)
-  if (file.kind === 'image') return <ImageViewer url={url} name={file.name} />
+  if (file.kind === 'image') return <ImageViewer url={url} name={file.name} boxes={boxes} />
   if (/\.pdf$/i.test(file.name)) return <iframe src={url} title={file.name} className="h-72 w-full rounded-md border" />
   if (/\.txt$/i.test(file.name)) return <TextPreview url={url} />
   return <a href={url} target="_blank" rel="noreferrer" className="text-primary underline">Ouvrir</a>
 }
 
-export function AttachmentViewer({ attachments }: { attachments: Attachment[] }) {
+const boxesFor = (evidences: Evidence[], name: string) =>
+  (evidences.find((e) => e.source_type === 'image' && e.source_ref === name)?.attributes?.boxes ?? []) as Box[]
+
+export function AttachmentViewer({ attachments, evidences }: { attachments: Attachment[]; evidences: Evidence[] }) {
   return (
     <Card size="sm">
       <CardHeader><CardTitle>Pièces jointes</CardTitle></CardHeader>
@@ -20,7 +23,7 @@ export function AttachmentViewer({ attachments }: { attachments: Attachment[] })
         {attachments.map((a) => (
           <figure key={a.name} className="space-y-1">
             <figcaption className="text-xs text-muted-foreground">{a.name}</figcaption>
-            <Preview file={a} />
+            <Preview file={a} boxes={boxesFor(evidences, a.name)} />
           </figure>
         ))}
       </CardContent>

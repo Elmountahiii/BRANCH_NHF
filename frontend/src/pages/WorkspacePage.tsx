@@ -9,11 +9,14 @@ import { ClaimTabs } from '@/components/workspace/ClaimTabs'
 import { DeclaredIncident } from '@/components/workspace/DeclaredIncident'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useClaim } from '@/hooks/useClaim'
+import { useSession } from '@/lib/session'
 
 export default function WorkspacePage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const claim = useClaim(id)
+  const user = useSession().data?.user
+  const client = user?.role === 'client'
 
   if (claim.isPending) return <Skeleton className="h-96 w-full" />
   if (claim.isError)
@@ -28,16 +31,16 @@ export default function WorkspacePage() {
   const closed = detail.summary.status === 'closed'
   return (
     <div className="space-y-4">
-      <ClaimHeader detail={detail} actions={<DemoModeMenu claimId={id} disabled={closed} />} />
+      <ClaimHeader detail={detail} client={client} actions={client ? undefined : <DemoModeMenu claimId={id} disabled={closed || user?.role === 'agent'} />} />
       {/* key: reset tabs and previews when moving to another claim */}
       <div key={id} className="grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] 2xl:grid-cols-[18rem_minmax(0,1fr)_19rem]">
         <div className="space-y-4">
-          <AttachmentViewer attachments={detail.attachments} />
+          <AttachmentViewer attachments={detail.attachments} evidences={detail.store.evidences} />
           <DeclaredIncident claim={detail.claim} />
         </div>
-        <ClaimTabs detail={detail} />
+        <ClaimTabs detail={detail} client={client} />
         <aside aria-label="Revue" className="space-y-4 lg:col-span-2 2xl:col-span-1">
-          <ReviewPanel claimId={id} closed={closed} canConfirm={detail.decision.coverage_decision !== 'undetermined'} />
+          {!client && <ReviewPanel claimId={id} closed={closed} canConfirm={detail.decision.coverage_decision !== 'undetermined'} />}
           <AuditTimeline events={detail.audit} />
         </aside>
       </div>

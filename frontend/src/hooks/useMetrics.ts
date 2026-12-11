@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/api'
 
-export function useMetrics() {
-  return useQuery({ queryKey: ['metrics'], queryFn: () => api.getMetrics() })
+export function useMetrics(enabled = true) {
+  return useQuery({ queryKey: ['metrics'], queryFn: () => api.getMetrics(), enabled })
 }
 
 export function useHealth() {

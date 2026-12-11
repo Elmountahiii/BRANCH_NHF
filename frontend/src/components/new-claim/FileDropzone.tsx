@@ -7,9 +7,11 @@ interface Props {
   files: File[]
   onChange: (files: File[]) => void
   disabled: boolean
+  zones: Record<string, string>
+  onZones: (zones: Record<string, string>) => void
 }
 
-export function FileDropzone({ files, onChange, disabled }: Props) {
+export function FileDropzone({ files, onChange, disabled, zones, onZones }: Props) {
   const [errors, setErrors] = useState<string[]>([])
   const [over, setOver] = useState(false)
   const add = (list: FileList | null) => {
@@ -37,7 +39,7 @@ export function FileDropzone({ files, onChange, disabled }: Props) {
       {errors.map((m) => <p key={m} className="text-xs text-destructive">{m}</p>)}
       <ul className="space-y-1">
         {files.map((f) => (
-          <FilePreview key={f.name} file={f} disabled={disabled} onRemove={() => onChange(files.filter((x) => x !== f))} />
+          <FilePreview key={f.name} file={f} disabled={disabled} zone={zones[f.name] ?? ''} onZone={(zone) => onZones({ ...zones, [f.name]: zone })} onRemove={() => onChange(files.filter((x) => x !== f))} />
         ))}
       </ul>
     </div>

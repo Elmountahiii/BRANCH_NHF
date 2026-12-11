@@ -30,7 +30,7 @@ def complete_json(prompt: str, schema: type[ModelT]) -> tuple[ModelT | None, dic
             response = completion(
                 model=config.LLM_MODEL,
                 messages=messages,
-                api_base=config.LLM_API_BASE,
+                api_base=config.LLM_API_BASE or None,  # empty for online providers
                 timeout=config.LLM_TIMEOUT_S,
                 response_format={"type": "json_object"},
                 num_retries=0,

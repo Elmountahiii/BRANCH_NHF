@@ -1,12 +1,14 @@
 """Claim processing and persistence behind the routes: pipeline runs, uploads, database rows."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
 import shutil
 import tempfile
 import threading
+from datetime import date
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile
@@ -23,7 +25,9 @@ from vericlaim.models import Claim, ErrorState
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")  # also keeps storage/<id> inside storage/
 SEED_IDS = [f"CLM-SYN-00{i}" for i in range(1, 5)]
 _pipeline_lock = threading.Lock()  # one run at a time: "llm=off" changes global settings
-_claim_creation_lock = threading.Lock()
+write_lock = threading.RLock()  # serialize creation, reviews, and commits
+PHOTO_ZONES = {"avant", "avant gauche", "avant droit", "arriere", "arriere gauche", "arriere droit",
+               "lateral gauche", "lateral droit", "moteur"}
 
 
 def bad(reason: str, status: int = 422) -> HTTPException:
@@ -56,6 +60,32 @@ def lock_open_claim(db: Session, claim_id: str) -> ClaimRow:
 def latest_run(db: Session, claim_id: str) -> DecisionRun:
     return db.exec(select(DecisionRun).where(DecisionRun.claim_id == claim_id)
                    .order_by(DecisionRun.id.desc())).first()
+
+
+def owner_of(row: ClaimRow) -> str | None:
+    return json.loads(row.claim_json).get("owner")
+
+
+def for_client(detail: ClaimDetail) -> ClaimDetail:
+    """What a claimant may see of their own claim: the outcome and their files, never the risk analysis."""
+    d = detail.model_dump(mode="json")
+    summary, decision, store = d["summary"], d["decision"], d["store"]
+    for block in (summary, decision):
+        block["fraud_score"], block["fraud_risk"] = 0.0, "unknown"
+        if block["route"] == "fraud_review":  # a claimant only learns that a person will look at it
+            block["route"] = "human_review"
+    automatic = decision["route"] == "automatic"
+    decision.update(fraud_signals=[], citations=[], error_states=[], trace={}, confidence=0.0,
+                    explanation=decision["explanation"].split(" [")[0] if automatic
+                    else "Votre dossier est en cours d'examen par notre équipe.",
+                    letter_draft=decision["letter_draft"] if automatic else "")
+    store.update(fraud={"score": 0.0, "signals": []}, consistency={"status": "consistent", "issues": []},
+                 evidences=[e for e in store["evidences"] if e["source_type"] == "image"])
+    for e in store["evidences"]:
+        e["attributes"].pop("also_used_in", None)  # would name another person's claim
+    for event in d["audit"]:
+        event["actor"], event["payload"] = "VeriClaim", {}
+    return ClaimDetail.model_validate(d)
 
 
 def to_event(a: AuditRow) -> AuditEvent:
@@ -95,31 +125,65 @@ def detail(db: Session, claim_id: str) -> ClaimDetail:
                        attachments=attachments, audit=audit_trail(db, claim_id))
 
 
+def _stored_zones(row: ClaimRow | None) -> dict[str, str]:
+    return json.loads(row.claim_json).get("photo_zones", {}) if row else {}
+
+
+def _known_images(db: Session, claim_id: str) -> dict[str, str]:
+    """sha256 -> id of an earlier claim holding the same image file (the synthetic cases share drawings)."""
+    if claim_id in SEED_IDS:
+        return {}
+    # run ids give a strict order; created_at only has one-second precision
+    first_run = dict(db.exec(select(DecisionRun.claim_id, func.min(DecisionRun.id))
+                             .group_by(DecisionRun.claim_id)).all())
+    mine = first_run.get(claim_id)
+    known: dict[str, str] = {}
+    for row in sorted(db.exec(select(ClaimRow)).all(), key=lambda r: first_run.get(r.id, 0)):
+        if row.id == claim_id or row.id in SEED_IDS or (mine and first_run.get(row.id, 0) > mine):
+            continue
+        for name in json.loads(row.claim_json).get("attachments", []):
+            path = config.STORAGE_DIR / row.id / name
+            if path.is_file() and classify_attachment(path) == "image":
+                known.setdefault(hashlib.sha256(path.read_bytes()).hexdigest(), row.id)
+    return known
+
+
 def record(db: Session, claim: Claim, target, names: list[str], event: str, payload: dict,
-           llm_off=False, *, seeded_reprocess: bool = False) -> None:
+           llm_off=False, *, seeded_reprocess: bool = False, zones: dict[str, str] | None = None,
+           owner: str | None = None) -> None:
     """Run the pipeline and write claim + decision run + audit event in one transaction."""
     with _pipeline_lock:
+        zones = zones if zones is not None else _stored_zones(db.get(ClaimRow, claim.claim_id))
+        known = _known_images(db, claim.claim_id)
         saved = config.LLM_MODEL, config.VLM_MODEL
         if llm_off:
             config.LLM_MODEL = config.VLM_MODEL = ""
         try:
-            decision, store = orchestrator.process_full(target, seeded_reprocess=seeded_reprocess)
+            decision, store = orchestrator.process_full(
+                target, zones=zones, known_images=known, seeded_reprocess=seeded_reprocess,
+            )
         finally:
             config.LLM_MODEL, config.VLM_MODEL = saved
     claim = claim.model_copy(update={"attachments": names})
     status = "processed" if decision.route.value == "automatic" else "in_review"
-    row = lock_open_claim(db, claim.claim_id) if event == "reprocessed" else db.get(ClaimRow, claim.claim_id)
-    if row is None:
-        row = ClaimRow(id=claim.claim_id, claim_json=claim.model_dump_json(), status=status)
-    else:
-        row.status, row.final_decision, row.final_amount = status, None, None
-    db.add(row)
-    db.flush()
-    db.add(DecisionRun(claim_id=claim.claim_id, store_json=store.model_dump_json(),
-                       decision_json=json.dumps(decision.to_output()), files_json=json.dumps(names)))
-    db.add(AuditRow(claim_id=claim.claim_id, at=utcnow(), actor="system", type=event,
-                    payload_json=json.dumps(payload)))
-    db.commit()
+    with write_lock:
+        row = lock_open_claim(db, claim.claim_id) if event == "reprocessed" else db.get(ClaimRow, claim.claim_id)
+        if row is None:
+            stored = claim.model_dump(mode="json")
+            if zones:
+                stored["photo_zones"] = zones
+            if owner:
+                stored["owner"] = owner
+            row = ClaimRow(id=claim.claim_id, claim_json=json.dumps(stored), status=status)
+        else:
+            row.status, row.final_decision, row.final_amount = status, None, None
+        db.add(row)
+        db.flush()
+        db.add(DecisionRun(claim_id=claim.claim_id, store_json=store.model_dump_json(),
+                           decision_json=json.dumps(decision.to_output()), files_json=json.dumps(names)))
+        db.add(AuditRow(claim_id=claim.claim_id, at=utcnow(), actor="system", type=event,
+                        payload_json=json.dumps(payload)))
+        db.commit()
 
 
 def _claim_id_taken(db: Session, claim_id: str) -> bool:
@@ -129,7 +193,7 @@ def _claim_id_taken(db: Session, claim_id: str) -> bool:
 
 def seed(db: Session) -> None:
     """Load the 4 synthetic cases once; existing claims are left untouched."""
-    with _claim_creation_lock:
+    with write_lock:
         for claim_id in SEED_IDS:
             if _claim_id_taken(db, claim_id):
                 continue
@@ -158,12 +222,12 @@ def _read_upload(f: UploadFile, used: dict[str, bytes]) -> None:
     used[name] = data
 
 
-def create(db: Session, claim_json: str, files: list[UploadFile]) -> str:
-    with _claim_creation_lock:
-        return _create(db, claim_json, files)
+def create(db: Session, claim_json: str, files: list[UploadFile], owner: str | None = None) -> str:
+    with write_lock:
+        return _create(db, claim_json, files, owner)
 
 
-def _create(db: Session, claim_json: str, files: list[UploadFile]) -> str:
+def _create(db: Session, claim_json: str, files: list[UploadFile], owner: str | None) -> str:
     try:
         raw = json.loads(claim_json)
     except json.JSONDecodeError as e:
@@ -181,6 +245,10 @@ def _create(db: Session, claim_json: str, files: list[UploadFile]) -> str:
     for f in files:
         _read_upload(f, uploads)
     raw["attachments"] = list(uploads)  # uploads replace declared paths
+    zones = raw.pop("photo_zones", None) or {}
+    if not isinstance(zones, dict) or any(name not in uploads or zone not in PHOTO_ZONES
+                                          for name, zone in zones.items()):
+        raise bad("photo_zones must map an uploaded file name to a known zone")
 
     with tempfile.TemporaryDirectory(prefix="vericlaim-") as tmp:
         tmp_dir = Path(tmp)
@@ -191,10 +259,12 @@ def _create(db: Session, claim_json: str, files: list[UploadFile]) -> str:
         issues = [i.message for i in loaded.check() if i.state == ErrorState.invalid_input]
         if issues or loaded.claim is None:
             raise bad("; ".join(issues) or "claim is not processable")
+        if loaded.claim.incident.date > date.today():
+            raise bad("incident date is in the future")
         folder = claim_dir(claim_id)
         shutil.rmtree(folder, ignore_errors=True)  # leftovers of an unrecorded attempt
         shutil.copytree(tmp_dir, folder)
-        record(db, loaded.claim, folder, list(uploads), "processed", {})
+        record(db, loaded.claim, folder, list(uploads), "processed", {}, zones=zones, owner=owner)
     return claim_id
 
 

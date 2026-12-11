@@ -1,5 +1,6 @@
 import { BarChart3, FilePlus2, Inbox, ScrollText } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
+import { useSession } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
 const LINKS = [
@@ -10,9 +11,13 @@ const LINKS = [
 ]
 
 export function Sidebar() {
+  const client = useSession().data?.user?.role === 'client'
+  const links = client
+    ? LINKS.filter((l) => l.to !== '/analytics').map((l) => (l.to === '/' ? { ...l, label: 'Mes dossiers' } : l))
+    : LINKS
   return (
     <nav className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 md:w-52 md:flex-col md:border-r md:border-b-0 md:p-3">
-      {LINKS.map(({ to, label, icon: Icon }) => (
+      {links.map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}

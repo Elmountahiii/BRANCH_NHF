@@ -6,7 +6,7 @@ export function TextPreview({ url }: { url: string }) {
   const file = useQuery({
     queryKey: ['file', url],
     queryFn: async () => {
-      const res = await fetch(url)
+      const res = await fetch(url, { credentials: 'include' })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       return res.text()
     },

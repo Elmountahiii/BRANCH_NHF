@@ -24,10 +24,17 @@ Types: run `python tools/export_openapi.py` -> `frontend/src/api/openapi.json`, 
 ## Models (add to vericlaim/api_models.py, not models.py)
 - ClaimSummary: claim_id, policy_id, incident_type, incident_date, declared_amount_eur, label, route, coverage_decision, fraud_risk, fraud_score, status, created_at, waiting_since
 - ClaimDetail: summary, claim (Claim), store (EvidenceStore), decision (pipeline output), final_decision (`covered`, `not_covered`, or null), final_amount_eur (number or null), attachments [{name, kind: image|estimate|other, url}], audit (AuditEvent[])
-- ReviewAction: action confirm|override|request_documents, final_decision covered|not_covered|null (required for override), eligible_amount_eur?, reason (min 10 chars, required for override and request_documents), reviewer (string, no auth yet)
+- ReviewAction: action confirm|override|request_documents, final_decision covered|not_covered|null (required for override), eligible_amount_eur?, reason (min 10 chars, required for override and request_documents), reviewer (string, replaced by the signed-in name when authentication is enabled)
 - AuditEvent: id, claim_id, at (UTC ISO), actor ("system" or reviewer), type (processed|reprocessed|confirmed|overridden|documents_requested), payload (dict)
 
+## Login (`AUTH_REQUIRED=true`)
+GET /api/auth/me, POST /api/auth/login {name, password}, POST /api/auth/logout -> {login_required, user}.
+Protected routes require an HttpOnly session cookie and return 401 when it is missing. Create staff accounts with `python -m tools.add_user <name> agent|reviewer`. Agents can read and create claims. Reviewers can also review, reprocess, and seed claims. Clients register with `POST /api/auth/register` and confirm by email. Clients can create claims and see their own claims.
+
 ## Rules
+- POST /api/claims refuses an incident date in the future (422). claim JSON may carry `photo_zones` {file name: zone}.
+- A photo already attached to an earlier claim adds the signal `photo_reused` (exact same file only).
+- A collision or glass claim with no damage seen on any photo goes to human review.
 - Every pipeline run and every review writes an AuditEvent; audit rows are never updated or deleted.
 - Document requests move the claim to `in_review` and record the requested documents in the audit reason.
 - Confirm accepts a definite pipeline outcome. Override requires an explicit `covered` or `not_covered` outcome. Both preserve the pipeline decision and save the reviewer outcome separately. A covered outcome may include an eligible amount.

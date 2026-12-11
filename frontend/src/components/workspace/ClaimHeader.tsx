@@ -6,14 +6,14 @@ import { RiskBadge } from '@/components/status/RiskBadge'
 import { formatAmount } from '@/lib/format'
 import { ROUTE_LABELS, STATUS_LABELS } from '@/lib/labels'
 
-export function ClaimHeader({ detail, actions }: { detail: ClaimDetail; actions?: ReactNode }) {
+export function ClaimHeader({ detail, actions, client = false }: { detail: ClaimDetail; actions?: ReactNode; client?: boolean }) {
   const { decision: d, summary, final_decision: final, final_amount_eur: finalAmount } = detail
   return (
     <header className="space-y-1">
-      <Link to="/" className="text-xs text-muted-foreground hover:underline">← File d'attente</Link>
+      <Link to="/" className="text-xs text-muted-foreground hover:underline">← {client ? 'Mes dossiers' : "File d'attente"}</Link>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h1 className="text-lg font-semibold">{d.claim_id}</h1>
-        <RiskBadge risk={d.fraud_risk} score={d.fraud_score} />
+        {!client && <RiskBadge risk={d.fraud_risk} score={d.fraud_score} />}
         <span className="text-sm text-muted-foreground">{ROUTE_LABELS[d.route]} · {STATUS_LABELS[summary.status]}</span>
         <div className="ml-auto">{actions}</div>
       </div>

@@ -1,11 +1,14 @@
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
+from sqlmodel import Session, SQLModel
 
+from api.auth import set_password
 from api.main import app
 from vericlaim import config, db, orchestrator
 from vericlaim.ingestion import load_case
@@ -24,6 +27,13 @@ def _isolate(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "RESULTS_DIR", tmp_path)
     monkeypatch.setattr(config, "LLM_MODEL", "")
     monkeypatch.setattr(config, "VLM_MODEL", "")
+    monkeypatch.setattr(config, "AUTH_REQUIRED", False)
+    monkeypatch.setattr(config, "SMTP_HOST", "")
+    if url := os.getenv("TEST_DATABASE_URL"):  # same tests against PostgreSQL
+        monkeypatch.setattr(config, "DATABASE_URL", url)
+        SQLModel.metadata.drop_all(db.get_engine())
+        db._engine.cache_clear()
+    client.cookies.clear()
 
 
 def _post(claim, names=()):
@@ -202,3 +212,94 @@ def test_clauses_metrics_health():
     m = client.get("/api/metrics").json()
     assert m["live"]["automation_rate"] == 0.50 and m["eval"] is None
     assert client.get("/health").json()["version"]
+
+
+def test_future_date_and_bad_zone_are_rejected():
+    assert _post({**CLAIM, "incident": {**CLAIM["incident"], "date": "2999-01-01"}}).status_code == 422
+    assert _post({**CLAIM, "photo_zones": {"nope.jpg": "avant"}}).status_code == 422
+
+
+def test_photo_zone_is_kept_and_a_reused_photo_goes_to_fraud_review():
+    files = ["damage-left-side.svg", "repair-estimate.txt"]
+    zones = {"photo_zones": {"damage-left-side.svg": "lateral gauche"}}
+    assert _post({**CLAIM, **zones}, files).json()["route"] == "human_review"  # uploaded SVG metadata has low confidence
+    assert _post({**CLAIM, "claim_id": "CLM-API-002"}, files).json()["route"] == "fraud_review"
+    signals = client.get("/api/claims/CLM-API-002").json()["decision"]["fraud_signals"]
+    assert "photo_reused" in [s["code"] for s in signals]
+    d = client.post("/api/claims/CLM-API-001/reprocess").json()
+    image = next(e for e in d["store"]["evidences"] if e["source_type"] == "image")
+    assert d["summary"]["route"] == "human_review"
+    assert d["decision"]["error_states"] == ["low_quality"]
+    assert image["attributes"]["zone"] == "lateral gauche"
+
+
+def _account(name, role, email=None, password="test-pass-123"):
+    with Session(db.get_engine()) as session:
+        account = db.UserRow(name=name, role=role, email=email, salt="", password_hash="", verified=True)
+        set_password(account, password)
+        session.add(account)
+        session.commit()
+
+
+def _login(name, password="test-pass-123"):
+    return client.post("/api/auth/login", json={"name": name, "password": password})
+
+
+def test_login_and_roles(monkeypatch):
+    monkeypatch.setattr("api.auth.time.sleep", lambda _: None)
+    monkeypatch.setattr(config, "AUTH_REQUIRED", True)
+    _account("alice", "agent")
+    _account("bob", "reviewer")
+    assert client.get("/api/claims").status_code == 401
+    assert _login("alice", "wrong-password").status_code == 401
+    assert _login("alice").json()["user"]["role"] == "agent"
+    assert client.get("/api/claims").status_code == 200
+    assert client.post("/api/claims/seed").status_code == 403
+    _login("bob")
+    client.post("/api/claims/seed")
+    assert _review("CLM-SYN-001", action="confirm").json()["actor"] == "bob"  # not the typed "Test"
+    client.post("/api/auth/logout")
+    assert client.get("/api/claims").status_code == 401
+    client.cookies.set("vericlaim_session", "bob||9999999999|forged")
+    assert client.get("/api/claims").status_code == 401
+
+
+def test_register_confirm_by_email_then_see_only_own_claims(monkeypatch):
+    sent = []
+    monkeypatch.setattr(config, "AUTH_REQUIRED", True)
+    monkeypatch.setattr(config, "SMTP_HOST", "smtp.test")
+    monkeypatch.setattr(config, "APP_URL", "http://testserver")
+    monkeypatch.setattr("vericlaim.mailer.send", lambda to, subject, body: sent.append((to, subject, body)))
+    monkeypatch.setattr("api.auth._last_mail", {})
+    _account("bob", "reviewer")
+    _login("bob")
+    client.post("/api/claims/seed")
+    client.cookies.clear()
+
+    who = {"email": "Driver@Example.test", "password": "test-pass-123"}
+    assert client.post("/api/auth/register", json=who).status_code == 200
+    assert _login("driver@example.test").status_code == 403  # not confirmed yet
+    link = next(word for word in sent[-1][2].split() if word.startswith("http"))
+    assert not set("|@") & set(link.split("token=")[1])  # or mail apps cut the link
+    assert client.get(link.replace("token=", "token=x"), follow_redirects=False).status_code == 400
+    assert client.get(link, follow_redirects=False).status_code == 303
+    assert _login("driver@example.test").json()["user"]["role"] == "client"
+
+    assert client.get("/api/claims").json() == []
+    assert client.get("/api/claims/CLM-SYN-001").status_code == 404
+    assert client.get("/api/files/CLM-SYN-001/repair-estimate.txt").status_code == 404
+    assert client.get("/api/metrics").status_code == 403
+    mismatch = {**CLAIM, "estimated_amount_eur": 99000}
+    r = _post(mismatch, ["damage-left-side.svg", "repair-estimate.txt"])
+    assert r.json()["route"] == "human_review" and r.json()["fraud_score"] == 0  # fraud review stays internal
+    assert sent[-1][0] == "driver@example.test" and "va l'examiner" in sent[-1][2]
+    d = client.get("/api/claims/CLM-API-001").json()
+    assert not d["decision"]["fraud_signals"] and not d["decision"]["letter_draft"]
+    assert [e["source_type"] for e in d["store"]["evidences"]] == ["image"]
+
+    _login("bob")
+    assert client.get("/api/claims/CLM-API-001").json()["summary"]["route"] == "fraud_review"
+    _review("CLM-API-001", action="override", final_decision="covered", reason="checked by phone",
+            eligible_amount_eur=900)
+    assert sent[-1][0] == "driver@example.test" and "900.00 EUR" in sent[-1][2]
+    assert not any("fraud" in body.lower() for _, _, body in sent)

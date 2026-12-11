@@ -25,6 +25,7 @@ Status: todo | wip | done. Update the row when a stage finishes (one-line edit).
 
 | vericlaim/db.py, api_models.py | B | done | SQLModel tables claim, decision_run, audit_event (append-only) | models |
 | api/main.py, api/claims.py, tools/export_openapi.py | B | done | FastAPI, final reviewer outcome, closed-claim guard, OpenAPI export | orchestrator, db |
+| api/auth.py, api/notify.py, tools/add_user.py | shared | done | session cookies, account roles, email verification and claim notifications | config, db, mailer |
 | frontend/ (setup, api client, mocks, hooks) | A | done | Vite React TS, shadcn, TanStack Query, generated types | openapi.json or mocks |
 | frontend/src/pages/QueuePage.tsx | A | done | claims queue + KPIs | F1 |
 | frontend/src/pages/WorkspacePage.tsx | A | done | evidence, pipeline and reviewer outcomes, signals, letter, trace | F1 |

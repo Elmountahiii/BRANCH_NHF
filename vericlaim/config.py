@@ -1,5 +1,6 @@
 """Shared settings. Thresholds live here so nobody hard-codes them."""
 import os
+import secrets
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,7 +18,10 @@ FRAUD_MEDIUM_THRESHOLD = 0.3    # low < 0.3 <= medium < 0.5 <= high
 LOW_CONFIDENCE_THRESHOLD = 0.7  # key evidence below this -> human_review
 AMOUNT_MISMATCH_RATIO = 0.20    # declared vs estimate gap that counts as a mismatch
 EARLY_IN_POLICY_DAYS = 30
+PHOTO_REUSED_WEIGHT = 0.5     # same image file in another claim -> fraud_review
 LATE_DECLARATION_DAYS = 15
+# claim types where a photo must show damage before the automatic path
+DAMAGE_PHOTO_REQUIRED_TYPES = ("collision", "glass")
 
 # Document extraction
 OCR_MIN_PAGE_CHARS = 20          # PDF page with less text than this -> OCR
@@ -31,6 +35,21 @@ DATABASE_URL = os.getenv("DATABASE_URL", "")                          # empty ->
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_UPLOAD_FILES = 10
+# Login. Accounts live in the database; staff are created with: python -m tools.add_user <name> <role>
+AUTH_REQUIRED = os.getenv("AUTH_REQUIRED", "").lower() in ("1", "true", "yes")
+SESSION_HOURS = 8
+VERIFY_LINK_HOURS = 24
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "").lower() in ("1", "true", "yes")  # set it behind HTTPS
+SESSION_SECRET = os.getenv("SESSION_SECRET", "") or secrets.token_hex(32)  # random: a restart signs everyone out
+
+# Email. Empty SMTP_HOST disables sending.
+SMTP_HOST = os.getenv("SMTP_HOST", "")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USER = os.getenv("SMTP_USER", "")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+SMTP_STARTTLS = os.getenv("SMTP_STARTTLS", "true").lower() in ("1", "true", "yes")
+MAIL_FROM = os.getenv("MAIL_FROM", "no-reply@vericlaim.test")
+APP_URL = os.getenv("APP_URL", "http://localhost:5173").rstrip("/")  # used in links inside emails
 
 # Orchestrator
 AGENT_TIMEOUT_S = float(os.getenv("AGENT_TIMEOUT_S", "60"))  # per agent; timeout -> extraction_failed
