@@ -44,8 +44,11 @@ def apply_rules(
         return record.attributes.get(name) if record is not None else None
 
     estimate = _money(attribute(_ESTIMATE_AMOUNT, "amount_eur"))
+    conflicting_estimates = next((check for check in checks if check.code == "conflicting_estimates"), None)
     missing_codes = {check.code for check in checks if not check.passed}
-    if estimate is None or estimate == 0:
+    if (estimate is None or estimate == 0) and not (
+        conflicting_estimates and _ESTIMATE_AMOUNT in conflicting_estimates.evidence_ids
+    ):
         missing_codes.add("missing_estimate")
     missing = [label for code, label in _REQUIRED_EVIDENCE.items() if code in missing_codes]
     fraud_result: FraudResult = (0.0, "unknown", [])
@@ -84,16 +87,28 @@ def apply_rules(
     if invalid or not store.claim_id.strip():
         return finish(CoverageDecision.undetermined, Route.human_review, invalid, error=ErrorState.invalid_input)
 
-    fraud_result = (0.0, "low", [])
-    if not period.passed:
+    kind = incident_type.strip().casefold()
+    if kind == "collision" and not period.passed:
+        fraud_result = (0.0, "low", [])
         return finish(CoverageDecision.not_covered, Route.automatic, period.evidence_ids, clauses=("C-01",))
 
-    kind = incident_type.strip().casefold()
-    required_coverage = "collision_damage" if kind == "collision" else kind
-    if kind == "mechanical_failure" or required_coverage not in {item.strip().casefold() for item in coverage}:
+    if kind == "mechanical_failure":
+        fraud_result = (0.0, "low", [])
         return finish(
             CoverageDecision.not_covered, Route.automatic, [_INCIDENT_TYPE, _COVERAGE], clauses=("C-02",),
         )
+
+    if kind != "collision" or "collision_damage" not in {item.strip().casefold() for item in coverage}:
+        return finish(
+            CoverageDecision.undetermined, Route.human_review, [_INCIDENT_TYPE, _COVERAGE],
+            error=ErrorState.citation_invalid,
+        )
+
+    if conflicting_estimates is not None:
+        used = [*conflicting_estimates.evidence_ids]
+        used.extend(evidence_id for check in checks if check.code in _REQUIRED_EVIDENCE and check.passed
+                    for evidence_id in check.evidence_ids)
+        return finish(CoverageDecision.undetermined, Route.human_review, used, error=ErrorState.needs_human_review)
 
     fraud_result = fraud() if callable(fraud) else fraud
     used = [*period.evidence_ids, _INCIDENT_TYPE, _COVERAGE, _DECLARED_AMOUNT, _DEDUCTIBLE]

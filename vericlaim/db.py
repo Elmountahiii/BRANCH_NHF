@@ -56,6 +56,13 @@ class AuditRow(SQLModel, table=True):
     payload_json: str = "{}"
 
 
+class DocumentDelivery(SQLModel, table=True):
+    __tablename__ = "document_delivery"
+    request_id: int = Field(primary_key=True, foreign_key="audit_event.id")
+    status: str = "pending"
+    updated_at: str = Field(default_factory=utcnow)
+
+
 _init_lock = threading.Lock()  # first requests arrive together: create the tables once
 
 

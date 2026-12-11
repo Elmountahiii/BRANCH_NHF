@@ -493,6 +493,103 @@
         }
       }
     },
+    "/api/claims/{id}/documents": {
+      "post": {
+        "summary": "Submit Documents",
+        "operationId": "submitDocuments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_submitDocuments"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/claims/{id}/documents/{request_id}/retry-notice": {
+      "post": {
+        "summary": "Retry Document Notice",
+        "operationId": "retryDocumentNotice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentRequest"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/claims/{id}/audit": {
       "get": {
         "summary": "Get Audit",
@@ -673,7 +770,8 @@
               "reprocessed",
               "confirmed",
               "overridden",
-              "documents_requested"
+              "documents_requested",
+              "documents_submitted"
             ],
             "title": "Type"
           },
@@ -715,6 +813,29 @@
           "claim"
         ],
         "title": "Body_createClaim"
+      },
+      "Body_submitDocuments": {
+        "properties": {
+          "request_id": {
+            "type": "integer",
+            "title": "Request Id"
+          },
+          "files": {
+            "items": {
+              "type": "string",
+              "format": "binary",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_id",
+          "files"
+        ],
+        "title": "Body_submitDocuments"
       },
       "Claim": {
         "properties": {
@@ -816,6 +937,16 @@
             },
             "type": "array",
             "title": "Audit"
+          },
+          "document_request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1125,6 +1256,46 @@
           "route"
         ],
         "title": "DecisionOutput"
+      },
+      "DocumentRequest": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "delivery": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "sent",
+                  "failed",
+                  "unavailable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery"
+          },
+          "can_retry": {
+            "type": "boolean",
+            "title": "Can Retry",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reason"
+        ],
+        "title": "DocumentRequest"
       },
       "ErrorState": {
         "type": "string",

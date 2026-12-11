@@ -9,6 +9,7 @@ _INTERNAL = re.compile(
 # words that French text does not use; one is enough to give away a copied English clause
 _ENGLISH = re.compile(r"\b(?:the|is|are|when|and|with|from|of|which|between|claim|damage|policy)\b", re.I)
 _RAW_AMOUNT = re.compile(r"\d\.\d{1,2}\s*(?:EUR\b|€)")
+_CURRENCY = re.compile(r"€|\b(?:EUR|euros?)\b", re.I)
 
 _BE = r"\b(?:est|sera|a été|a ete)\s+(?:(?:donc|bien|entièrement|totalement)\s+)*"
 _ACCEPTED = r"(?:couvert|pris en charge|prise en charge|accepté|approuvé|indemnisé|remboursé)"
@@ -22,6 +23,8 @@ _SAYS_AUTOMATIC = re.compile(r"\b(?:traitement|traitée?|validée?|approuvée?)\
 def is_clean(text: str, decision: Decision) -> bool:
     prose = _CITATIONS.sub(" ", text)
     if _INTERNAL.search(prose) or _ENGLISH.search(prose) or _RAW_AMOUNT.search(prose):
+        return False
+    if decision.route != Route.automatic and _CURRENCY.search(prose):
         return False
     coverage = decision.coverage_decision
     if coverage != CoverageDecision.covered and _SAYS_COVERED.search(prose):

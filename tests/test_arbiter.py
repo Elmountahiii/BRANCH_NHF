@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -82,6 +83,7 @@ def test_first_three_rules_skip_scoring(change, coverage, route, clause_ids, cla
     elif change == "invalid_deductible":
         store.get(DEDUCTIBLE).attributes["deductible_eur"] = -1
     elif change == "outside_period":
+        store.get("ev-form-incident-type").attributes["incident_type"] = "collision"
         store.get(INCIDENT_DATE).attributes["incident_date"] = "2027-01-01"
     scoring = Mock(side_effect=AssertionError("Scoring should be skipped"))
     monkeypatch.setattr(arbiter, "score", scoring)
@@ -159,6 +161,27 @@ def test_missing_clause_routes_to_review(case, absent_clause, clauses):
     assert validate_citations(result.citations, store, supplied) == []
 
 
+def test_unrelated_clause_with_expected_id_cannot_ground_exclusion(clauses):
+    store = load_store("CLM-SYN-004")
+    unrelated = replace(clauses["C-02"], text="Mechanical failure without an insured collision is covered.")
+    decision = decide(store, {**clauses, "C-02": unrelated})
+    assert (decision.coverage_decision, decision.route) == (CoverageDecision.undetermined, Route.human_review)
+    assert decision.error_states == [ErrorState.citation_invalid]
+    assert "C-02" not in decision.citations
+    assert store.get("ev-policy-coverage").attributes["clause_retrieval"] == {
+        "retrieved_clause_ids": ["C-02"], "applied_clause_ids": [],
+    }
+
+
+def test_theft_without_applicable_clause_is_referred(clauses):
+    store = load_store("CLM-SYN-003")
+    store.get("ev-form-incident-type").attributes["incident_type"] = "theft"
+    decision = decide(store, clauses)
+    assert (decision.coverage_decision, decision.route) == (CoverageDecision.undetermined, Route.human_review)
+    assert decision.error_states == [ErrorState.citation_invalid]
+    assert not any(c.startswith("C-") for c in decision.citations)
+
+
 def test_in_memory_handoff_and_upstream_issue_messages(clauses, monkeypatch):
     store = load_store("CLM-SYN-004")
     issue = "La photo demandée était indisponible à l'entrée."
@@ -189,32 +212,35 @@ def mock_completions(monkeypatch, *texts):
 
 @pytest.mark.parametrize("first", [None, "Une référence inconnue [ev-made-up]."])
 def test_llm_accepts_supported_explanation(first, clauses, monkeypatch):
-    text = "Le sinistre est couvert selon [C-01] et le montant tient compte de la franchise [C-05]."
+    text = "Le devis de réparation est nécessaire à l'examen de ce dossier [C-03]."
     completion = mock_completions(monkeypatch, *([text] if first is None else [first, text]))
-    result = decide(load_store("CLM-SYN-001"), clauses)
+    result = decide(load_store("CLM-SYN-002"), clauses)
     attempts = 1 if first is None else 2
     assert result.explanation == text
     assert completion.call_count == result.trace.llm_calls == attempts
     assert result.trace.tokens == 13 * attempts
     assert result.trace.timings_ms["llm_explanation"] == 7 * attempts
-    assert result.error_states == ([] if first is None else [ErrorState.citation_invalid])
-    assert result.eligible_amount_eur == 1550
+    assert result.error_states == (
+        [ErrorState.needs_human_review] if first is None
+        else [ErrorState.needs_human_review, ErrorState.citation_invalid]
+    )
+    assert result.eligible_amount_eur is None
 
 
 @pytest.mark.parametrize("invalid", [
-    "Consultez [C-01], [C-05], et [ev-made-up].",
-    "Consultez [C-01], [C-05], et [C-010].",
-    "Consultez [C-01], [C-05], et [C-02].",
-    "Consultez uniquement [C-01].",
+    "Consultez [C-03], et [ev-made-up].",
+    "Consultez [C-03], et [C-010].",
+    "Consultez [C-03], et [C-02].",
+    "Consultez uniquement [ev-form-description].",
 ])
 def test_llm_invalid_citations_fall_back_without_changing_rule_result(invalid, clauses, monkeypatch):
-    expected = decide(load_store("CLM-SYN-001"), clauses)
+    expected = decide(load_store("CLM-SYN-002"), clauses)
     completion = mock_completions(monkeypatch, invalid, invalid)
-    result = decide(load_store("CLM-SYN-001"), clauses)
+    result = decide(load_store("CLM-SYN-002"), clauses)
     assert completion.call_count == result.trace.llm_calls == 2
     assert result.trace.tokens == 26
     assert result.trace.timings_ms["llm_explanation"] == 14
-    assert result.error_states == [ErrorState.citation_invalid]
+    assert result.error_states == [*expected.error_states, ErrorState.citation_invalid]
     assert result.confidence == pytest.approx(expected.confidence * 0.8)
     assert result.model_dump(exclude={"trace", "error_states", "confidence"}) == expected.model_dump(
         exclude={"trace", "error_states", "confidence"},
@@ -222,12 +248,21 @@ def test_llm_invalid_citations_fall_back_without_changing_rule_result(invalid, c
 
 
 def test_unavailable_llm_uses_template_and_records_usage(clauses, monkeypatch):
-    expected = decide(load_store("CLM-SYN-001"), clauses)
+    expected = decide(load_store("CLM-SYN-002"), clauses)
     completion = mock_completions(monkeypatch, None)
-    result = decide(load_store("CLM-SYN-001"), clauses)
+    result = decide(load_store("CLM-SYN-002"), clauses)
     completion.assert_called_once()
     assert result.explanation == expected.explanation
-    assert result.error_states == []
+    assert result.error_states == expected.error_states
     assert result.trace.llm_calls == 1
     assert result.trace.tokens == 13
     assert result.trace.timings_ms["llm_explanation"] == 7
+
+
+def test_automatic_payout_wording_is_deterministic(clauses, monkeypatch):
+    completion = mock_completions(monkeypatch, "Votre règlement est de 9 999 € [C-01, C-05].")
+    decision = decide(load_store("CLM-SYN-001"), clauses)
+    completion.assert_not_called()
+    assert decision.eligible_amount_eur == 1550
+    assert "1\u202f550,00 €" in decision.explanation
+    assert "9 999" not in decision.explanation

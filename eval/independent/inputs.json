@@ -1,0 +1,238 @@
+{
+  "assets": {
+    "front-bumper": {
+      "page": "https://commons.wikimedia.org/wiki/File:Front_bumper_broken.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Front_bumper_broken.jpg",
+      "author": "Tiia Monto",
+      "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sha256": "fd47ca7a1940fba048acae778159920651ed3ee41f11348fe48ca6ab96a11b86"
+    },
+    "road-front": {
+      "page": "https://commons.wikimedia.org/wiki/File:Close_view_of_a_damaged_car_front_in_an_outdoor_setting_during_daylight_hours_near_a_road_in_a_city_area_with_visible_wear_and_tear.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/52/Close_view_of_a_damaged_car_front_in_an_outdoor_setting_during_daylight_hours_near_a_road_in_a_city_area_with_visible_wear_and_tear.jpg",
+      "author": "Shixart1985",
+      "license": "https://creativecommons.org/licenses/by/2.0/",
+      "sha256": "31e5705ba3b69fc74f406cdb0b50c7c971eae5ac3f3636a598e4b42a42b29fca"
+    },
+    "shoreditch": {
+      "page": "https://commons.wikimedia.org/wiki/File:Damaged_car_in_Shoreditch.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/12/Damaged_car_in_Shoreditch.jpg",
+      "author": "Matt Brown",
+      "license": "https://creativecommons.org/licenses/by/2.0/",
+      "sha256": "be94cb0685347bd1b8aba401b885d6760ade97eef33c6771706e18318b1169b6"
+    },
+    "damaged-vehicle": {
+      "page": "https://commons.wikimedia.org/wiki/File:Damaged_vehicle.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/2f/Damaged_vehicle.jpg",
+      "author": "Unlimited Ed",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sha256": "fe36d256fe5772e56a51d29ee891217be869e811b830ec20aac0cb2ac3a6974e"
+    },
+    "civic": {
+      "page": "https://commons.wikimedia.org/wiki/File:2022_Honda_Civic_EX%2C_front_10.29.21.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/84/2022_Honda_Civic_EX%2C_front_10.29.21.jpg",
+      "author": "Kevauto",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sha256": "9f58de456f5685f0738052c335fa6975e4b1f08164cf537c90cb46419052dfdf"
+    },
+    "camry": {
+      "page": "https://commons.wikimedia.org/wiki/File:Toyota_Camry_Front.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Toyota_Camry_Front.jpg",
+      "author": "Arad",
+      "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sha256": "9eb131b63d96c2139d7f390ffeb39e87c371fcbdb3520d730aa11a98c99f7c57"
+    }
+  },
+  "cases": [
+    {
+      "id": "IND-01",
+      "title": "Collision documentée, PDF natif",
+      "photo": "front-bumper",
+      "claim": {
+        "claim_id": "IND-01",
+        "policy_id": "POL-SYN-AUTO-001",
+        "incident": {
+          "date": "2026-09-05",
+          "type": "collision",
+          "description": "Le bouclier avant a été arraché lors du choc contre un poteau."
+        },
+        "estimated_amount_eur": 1475.5
+      },
+      "document": {
+        "kind": "text_pdf",
+        "text": "ATELIER DES REMPARTS | OFFRE DE RÉPARATION\n\nReference: REM-71\nMontant total TTC: 1 475,50 EUR\n\nZone: pare-chocs avant\nDate du devis: 07/09/2026\n"
+      }
+    },
+    {
+      "id": "IND-02",
+      "title": "Collision documentée, devis scanné",
+      "photo": "road-front",
+      "claim": {
+        "claim_id": "IND-02",
+        "policy_id": "POL-SYN-AUTO-002",
+        "incident": {
+          "date": "2026-10-03",
+          "type": "collision",
+          "description": "Un choc en stationnement a fissuré le pare-chocs avant et abîmé le phare."
+        },
+        "estimated_amount_eur": 885.25
+      },
+      "document": {
+        "kind": "scan",
+        "text": "Atelier du Canal - Devis 027\n\nZone: bouclier avant\nDate du devis: 2026-10-07\n\nMontant total TTC: 885,25 EUR\n"
+      }
+    },
+    {
+      "id": "IND-03",
+      "title": "Collision documentée, couverture PDF et scan",
+      "photo": "shoreditch",
+      "claim": {
+        "claim_id": "IND-03",
+        "policy_id": "POL-SYN-AUTO-003",
+        "incident": {
+          "date": "2026-11-05",
+          "type": "collision",
+          "description": "Choc contre un obstacle, capot et bouclier avant déformés."
+        },
+        "estimated_amount_eur": 3260
+      },
+      "document": {
+        "kind": "mixed_pdf",
+        "text": "ATELIER DU MIDI\n\nDate du devis: 06/11/2026\nZone: capot avant\n\nMontant total TTC: 3.260,00 EUR\nReference: MIDI-2380\n"
+      }
+    },
+    {
+      "id": "IND-04",
+      "title": "Incohérences de chronologie et de montant",
+      "photo": "damaged-vehicle",
+      "claim": {
+        "claim_id": "IND-04",
+        "policy_id": "POL-SYN-AUTO-003",
+        "incident": {
+          "date": "2026-07-12",
+          "type": "collision",
+          "description": "Collision du 12 juillet, remplacement de la carrosserie avant."
+        },
+        "estimated_amount_eur": 8100
+      },
+      "document": {
+        "kind": "txt",
+        "text": "Devis rectificatif - garage du Stade\n\nZone: aile avant\nMontant total TTC: 2 100 EUR\nDate du devis: 2026-06-20\n"
+      }
+    },
+    {
+      "id": "IND-05",
+      "title": "Rayure déclarée, photo sans dommage visible",
+      "photo": "civic",
+      "claim": {
+        "claim_id": "IND-05",
+        "policy_id": "POL-SYN-AUTO-001",
+        "incident": {
+          "date": "2026-08-07",
+          "type": "collision",
+          "description": "Rayure de peinture du panneau avant signalée après un contact en stationnement."
+        },
+        "estimated_amount_eur": 690
+      },
+      "document": {
+        "kind": "txt",
+        "text": "Devis local de remise en peinture\nDate du devis: 2026-08-08\nMontant total TTC: 690 EUR\nZone: panneau avant\n"
+      }
+    },
+    {
+      "id": "IND-06",
+      "title": "Côté incertain, photo sans dommage visible",
+      "photo": "camry",
+      "claim": {
+        "claim_id": "IND-06",
+        "policy_id": "POL-SYN-AUTO-002",
+        "incident": {
+          "date": "2026-09-24",
+          "type": "collision",
+          "description": "La porte avant droite a été rayée en manœuvrant."
+        },
+        "estimated_amount_eur": 940
+      },
+      "document": {
+        "kind": "text_pdf",
+        "text": "ATELIER DES HALLES - Devis de peinture\n\nMontant total TTC: 940 EUR\nZone: porte avant gauche\nDate du devis: 25/09/2026\n"
+      }
+    },
+    {
+      "id": "IND-07",
+      "title": "Collision antérieure à la prise d’effet",
+      "photo": null,
+      "claim": {
+        "claim_id": "IND-07",
+        "policy_id": "POL-SYN-AUTO-003",
+        "incident": {
+          "date": "2026-04-18",
+          "type": "collision",
+          "description": "Choc à l’avant lors du stationnement."
+        },
+        "estimated_amount_eur": 1320
+      },
+      "document": {
+        "kind": "txt",
+        "text": "Devis de réparation\nZone: capot avant\nDate du devis: 2026-04-20\nMontant total TTC: 1320 EUR\n"
+      }
+    },
+    {
+      "id": "IND-08",
+      "title": "Panne mécanique sans collision",
+      "photo": null,
+      "claim": {
+        "claim_id": "IND-08",
+        "policy_id": "POL-SYN-AUTO-004",
+        "incident": {
+          "date": "2026-10-22",
+          "type": "mechanical_failure",
+          "description": "Le moteur s’est arrêté sans choc ni collision."
+        },
+        "estimated_amount_eur": 2140
+      },
+      "document": {
+        "kind": "text_pdf",
+        "text": "Devis atelier - remplacement et montage\nMontant total TTC: 2140 EUR\nDate du devis: 24/10/2026\nZone: moteur\n"
+      }
+    },
+    {
+      "id": "IND-09",
+      "title": "Courrier sans devis joint",
+      "photo": null,
+      "claim": {
+        "claim_id": "IND-09",
+        "policy_id": "POL-SYN-AUTO-001",
+        "incident": {
+          "date": "2026-08-12",
+          "type": "collision",
+          "description": "Choc en stationnement, demande de contrôle du pare-chocs avant."
+        },
+        "estimated_amount_eur": 760
+      },
+      "document": {
+        "kind": "text_pdf",
+        "text": "Courrier de réception du véhicule. Le dossier est enregistré. Aucun chiffrage joint à ce courrier."
+      }
+    },
+    {
+      "id": "IND-10",
+      "title": "Scan vierge",
+      "photo": null,
+      "claim": {
+        "claim_id": "IND-10",
+        "policy_id": "POL-SYN-AUTO-002",
+        "incident": {
+          "date": "2026-09-21",
+          "type": "collision",
+          "description": "Choc à basse vitesse en sortant du garage."
+        },
+        "estimated_amount_eur": 1220
+      },
+      "document": {
+        "kind": "scan",
+        "text": ""
+      }
+    }
+  ]
+}

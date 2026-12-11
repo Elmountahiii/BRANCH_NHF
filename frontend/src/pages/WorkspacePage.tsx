@@ -2,6 +2,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { EmptyState } from '@/components/EmptyState'
 import { AuditTimeline } from '@/components/review/AuditTimeline'
 import { DemoModeMenu } from '@/components/review/DemoModeMenu'
+import { DocumentRequestPanel } from '@/components/review/DocumentRequestPanel'
 import { ReviewPanel } from '@/components/review/ReviewPanel'
 import { AttachmentViewer } from '@/components/workspace/AttachmentViewer'
 import { ClaimHeader } from '@/components/workspace/ClaimHeader'
@@ -40,6 +41,10 @@ export default function WorkspacePage() {
         </div>
         <ClaimTabs detail={detail} client={client} />
         <aside aria-label="Revue" className="space-y-4 lg:col-span-2 2xl:col-span-1">
+          {!closed && detail.document_request && (
+            <DocumentRequestPanel key={detail.document_request.id} claimId={id} request={detail.document_request}
+              client={client} reviewer={user?.role === 'reviewer'} />
+          )}
           {!client && <ReviewPanel claimId={id} closed={closed} canConfirm={detail.decision.coverage_decision !== 'undetermined'} />}
           <AuditTimeline events={detail.audit} />
         </aside>

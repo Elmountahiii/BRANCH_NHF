@@ -10,6 +10,7 @@ export type Decision = S['DecisionOutput']
 export type Attachment = S['Attachment']
 export type AuditEvent = S['AuditEvent']
 export type ReviewAction = S['ReviewAction']
+export type DocumentRequest = S['DocumentRequest']
 export type Clause = S['Clause']
 export type Metrics = S['Metrics']
 export type Health = S['Health']
@@ -25,6 +26,8 @@ export interface Api {
   getClaim(id: string): Promise<ClaimDetail>
   reprocessClaim(id: string, options: ReprocessOptions): Promise<ClaimDetail>
   reviewClaim(id: string, action: ReviewAction): Promise<AuditEvent>
+  submitDocuments(id: string, requestId: number, files: File[]): Promise<ClaimDetail>
+  retryDocumentNotice(id: string, requestId: number): Promise<DocumentRequest>
   getAudit(id: string): Promise<AuditEvent[]>
   listClauses(): Promise<Clause[]>
   getMetrics(): Promise<Metrics>

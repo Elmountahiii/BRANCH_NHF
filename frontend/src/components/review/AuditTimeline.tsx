@@ -4,7 +4,7 @@ import { formatAmount, formatDateTime } from '@/lib/format'
 
 const TYPES: Record<AuditEvent['type'], string> = {
   processed: 'Traitement', reprocessed: 'Retraitement', confirmed: 'Décision confirmée',
-  overridden: 'Décision corrigée', documents_requested: 'Pièces demandées',
+  overridden: 'Décision corrigée', documents_requested: 'Pièces demandées', documents_submitted: 'Pièces reçues et dossier retraité',
 }
 
 function details(p: AuditEvent['payload']): string[] {
@@ -14,6 +14,7 @@ function details(p: AuditEvent['payload']): string[] {
   if (p.drop) out.push(p.drop === 'estimate' ? 'Sans devis' : 'Sans photo')
   if (p.llm === 'off') out.push('Sans LLM')
   if (typeof p.reason === 'string') out.push(`Motif : ${p.reason}`)
+  if (Array.isArray(p.files)) out.push(p.files.join(', '))
   return out
 }
 

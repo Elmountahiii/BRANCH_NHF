@@ -7,6 +7,7 @@ from decimal import Decimal
 from vericlaim import config
 from vericlaim.models import IMAGE_EVIDENCE_PREFIX, ConsistencyBlock, Evidence, EvidenceStore
 from vericlaim.reasoning.sides import sides_conflict
+from vericlaim.store import ESTIMATE_IDS
 
 _DESCRIPTION = "ev-form-description"
 _ESTIMATE_AMOUNT = "ev-pdf-estimate-amount"
@@ -14,6 +15,7 @@ _ZONE = re.compile(r"(avant|arri[eè]re|lat[eé]ral|moteur)(?: (gauche|droite?))
 _DAMAGE_SEVERITIES = ("minor", "moderate", "severe")
 Zone = tuple[str, str | None]
 SIDE_CONFLICT = "The description and the repair estimate name different sides of the vehicle"
+ESTIMATE_CONFLICT = "Les devis joints indiquent des valeurs différentes."
 
 
 @dataclass(frozen=True)
@@ -163,12 +165,16 @@ def audit(store: EvidenceStore) -> tuple[ConsistencyBlock, list[Check]]:
         and isinstance(evidence.attributes.get("damage_detected"), bool)
     ]
     estimate = _amount(_attribute(store, _ESTIMATE_AMOUNT, "amount_eur"))
+    conflicts = [eid for eid in ESTIMATE_IDS if _attribute(store, eid, "estimate_conflict") is True]
+    has_estimate = estimate is not None or _ESTIMATE_AMOUNT in conflicts
     required = [
         _presence("missing_description", "incident description", [_DESCRIPTION] if has_description else []),
         _presence("missing_image", "damage image", [image.evidence_id for image in images]),
-        _presence("missing_estimate", "repair estimate", [_ESTIMATE_AMOUNT] if estimate is not None else []),
+        _presence("missing_estimate", "repair estimate", [_ESTIMATE_AMOUNT] if has_estimate else []),
     ]
     comparisons = _date_checks(store)
+    if conflicts:
+        comparisons.append(Check("conflicting_estimates", False, conflicts, ESTIMATE_CONFLICT))
     declared_id = "ev-form-declared-amount"
     declared = _amount(_attribute(store, declared_id, "amount_eur"))
     if declared is not None and estimate is not None:

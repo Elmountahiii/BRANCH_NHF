@@ -173,7 +173,8 @@ def test_runner_preserves_both_reports_and_isolates_model_modes(tmp_path, monkey
     cases, results = tmp_path / "cases", tmp_path / "results"
     normal = label()
     setup_cases(cases, dev={"DEV-OK": normal, "DEV-FAILED": normal}, test={
-        "TEST-MOCK": label(scenario="invented_citation", errors=("citation_invalid",)),
+        "TEST-MOCK": label("undetermined", "human_review", ("C-03",),
+                           scenario="invented_citation", errors=("citation_invalid",)),
         "TEST-DISABLED": label(scenario="llm_disabled"),
     })
     monkeypatch.setattr(config, "LLM_MODEL", "configured/model")
@@ -186,7 +187,8 @@ def test_runner_preserves_both_reports_and_isolates_model_modes(tmp_path, monkey
             return decision(normal, trace=Trace(timings_ms={"load": 2, "arbiter": 3}, llm_calls=1, tokens=15))
         assert config.LLM_MODEL == ("" if folder.name == "TEST-DISABLED" else "configured/model")
         assert config.VLM_MODEL == ("" if folder.name == "TEST-DISABLED" else "configured/vision")
-        store = EvidenceStore.model_validate_json((config.FIXTURES_DIR / "CLM-SYN-001.json").read_bytes())
+        case = "CLM-SYN-002" if folder.name == "TEST-MOCK" else "CLM-SYN-001"
+        store = EvidenceStore.model_validate_json((config.FIXTURES_DIR / f"{case}.json").read_bytes())
         return decide(store, load_clauses()), store
 
     async def async_process(folder):
@@ -209,8 +211,8 @@ def test_runner_preserves_both_reports_and_isolates_model_modes(tmp_path, monkey
     assert test["metrics"]["llm"]["calls"] == {"mean_per_claim": 0, "total": 0, "samples": 1}
     assert "llm_explanation" not in test["metrics"]["latency_ms"]
     outcome = load_json(results / "eval" / "test" / "TEST-MOCK.json")
-    assert outcome["decision"]["eligible_amount_eur"] == 1550
-    assert outcome["decision"]["error_states"] == ["citation_invalid"]
+    assert outcome["decision"]["eligible_amount_eur"] is None
+    assert outcome["decision"]["error_states"] == ["needs_human_review", "citation_invalid"]
     assert outcome["invalid_final_citations"] == []
     assert config.LLM_MODEL == "configured/model"
     assert config.VLM_MODEL == "configured/vision"

@@ -16,6 +16,8 @@ Types: run `python tools/export_openapi.py` -> `frontend/src/api/openapi.json`, 
 | GET | /api/claims/{id} | — | ClaimDetail |
 | POST | /api/claims/{id}/reprocess | ?drop=estimate\|image&llm=off | ClaimDetail ("break it" demo) |
 | POST | /api/claims/{id}/review | ReviewAction | AuditEvent |
+| POST | /api/claims/{id}/documents | multipart: request_id, files[] | ClaimDetail de l’assuré, après retraitement |
+| POST | /api/claims/{id}/documents/{request_id}/retry-notice | — | DocumentRequest |
 | GET | /api/claims/{id}/audit | — | AuditEvent[] |
 | GET | /api/files/{claim_id}/{name} | — | the file (images, pdf) |
 | GET | /api/clauses | — | Clause[] {id, title, text} |
@@ -37,6 +39,8 @@ Protected routes require an HttpOnly session cookie and return 401 when it is mi
 - A collision or glass claim with no damage seen on any photo goes to human review.
 - Every pipeline run and every review writes an AuditEvent; audit rows are never updated or deleted.
 - Document requests move the claim to `in_review` and record the requested documents in the audit reason.
+- `ClaimDetail.document_request` exposes the active request and its reason. Delivery state and retry availability are staff-only. A reviewer can retry a failed, unavailable, or stale pending notice.
+- Only the signed-in claimant can respond to the active request. The upload appends files and a new immutable decision run to the same claim. A stale request, closed claim, or duplicate filename returns 409. The claimant can read the request in the portal during an SMTP failure.
 - Confirm accepts a definite pipeline outcome. Override requires an explicit `covered` or `not_covered` outcome. Both preserve the pipeline decision and save the reviewer outcome separately. A covered outcome may include an eligible amount.
 - Closed claims reject review and reprocessing with 409. Confirming an undetermined pipeline result also returns 409.
 - Errors: 422 with {detail} for bad input; pipeline failures still return a Decision with error_states.

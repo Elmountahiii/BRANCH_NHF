@@ -13,10 +13,10 @@ from sqlmodel import Session, select
 
 from api import auth, claims, notify
 from vericlaim import config
-from vericlaim.api_models import (AuditEvent, ClaimDetail, ClaimSummary, Clause, Health, Metrics, ReviewAction,
+from vericlaim.api_models import (AuditEvent, ClaimDetail, ClaimSummary, Clause, DocumentRequest, Health, Metrics, ReviewAction,
                                   Risk, Status)
 from vericlaim.contract.clauses import load_clauses
-from vericlaim.db import AuditRow, ClaimRow, get_engine
+from vericlaim.db import AuditRow, ClaimRow, DocumentDelivery, get_engine, utcnow
 from vericlaim.models import Route
 
 VERSION = "0.2.0"
@@ -123,7 +123,10 @@ def review_claim(id: str, body: ReviewAction, tasks: BackgroundTasks, db: Sessio
         body = body.model_copy(update={"reviewer": user.name})
     with claims.write_lock:
         event = _review(db, id, body)
-    notify.reviewed(db, tasks, id, body.action, (body.reason or "").strip())
+    if body.action == "request_documents":
+        notify.queue_document_request(db, tasks, id, event.id)
+    else:
+        notify.reviewed(db, tasks, id)
     return event
 
 
@@ -161,9 +164,39 @@ def _review(db: Session, id: str, body: ReviewAction) -> AuditEvent:
                            "request_documents": "documents_requested"}[body.action],
                      payload_json=json.dumps(payload))
     db.add(event)
+    if body.action == "request_documents":
+        db.flush()
+        db.add(DocumentDelivery(request_id=event.id))
     db.commit()  # status and audit row in the same transaction
     db.refresh(event)
     return claims.to_event(event)
+
+
+@app.post("/api/claims/{id}/documents", response_model=ClaimDetail, operation_id="submitDocuments")
+def submit_documents(id: str, request_id: int = Form(...), files: list[UploadFile] = File(...),
+                     db: Session = Depends(session), user: auth.User | None = Depends(auth.current_user)):
+    owner = _client_name(user)
+    if not owner:
+        raise claims.bad("only the claimant can submit requested documents", 403)
+    _mine(db, id, user)
+    claims.submit_documents(db, id, request_id, files, owner)
+    return claims.for_client(claims.detail(db, id))
+
+
+@app.post("/api/claims/{id}/documents/{request_id}/retry-notice", response_model=DocumentRequest,
+          operation_id="retryDocumentNotice", dependencies=reviewer_only)
+def retry_document_notice(id: str, request_id: int, tasks: BackgroundTasks, db: Session = Depends(session)):
+    with claims.write_lock:
+        row = claims.lock_open_claim(db, id)
+        request = claims.pending_document_request(db, row)
+        if request is None or request.id != request_id or not request.can_retry:
+            raise claims.bad("this document request cannot be retried", 409)
+        delivery = db.get(DocumentDelivery, request_id) or DocumentDelivery(request_id=request_id)
+        delivery.status, delivery.updated_at = "pending", utcnow()
+        db.add(delivery)
+        db.commit()
+        notify.queue_document_request(db, tasks, id, request_id)
+    return request.model_copy(update={"delivery": "pending", "can_retry": False})
 
 
 @app.get("/api/claims/{id}/audit", response_model=list[AuditEvent], operation_id="getAudit", dependencies=staff_only)
@@ -176,6 +209,9 @@ def get_audit(id: str, db: Session = Depends(session)):
 def get_file(claim_id: str, name: str, db: Session = Depends(session),
              user: auth.User | None = Depends(auth.current_user)):
     _mine(db, claim_id, user)
+    row = claims.get_row(db, claim_id)
+    if name not in json.loads(row.claim_json).get("attachments", []):
+        raise claims.bad("file not found", 404)
     folder = claims.claim_dir(claim_id).resolve()
     path = (folder / name).resolve()
     if path.parent != folder or not path.is_file() or name.lower() == "claim.json":

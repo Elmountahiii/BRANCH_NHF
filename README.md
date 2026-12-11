@@ -50,6 +50,8 @@ Sous Windows, utilisez l’environnement `.venv-win` créé par `make` et videz 
 
 Les dossiers d’évaluation contiennent leurs propres copies des illustrations SVG. L’agent lit leurs métadonnées à 0,60 de confiance. Certaines variantes du dossier couvert passent donc en revue humaine au seuil de 0,70.
 
+Un jeu de dix dossiers étiquetés avant exécution complète ces mesures avec des photos publiques, des PDF scannés et des contrôles par champ. [Reproduire le benchmark indépendant](eval/independent/README.md) · [Réévaluation et verdict de rendu](docs/report/axa-evaluation.md)
+
 ### Vérifier les agents OCR et YOLO
 
 - **OCR**. Installez Tesseract et vérifiez que `tesseract --list-langs` affiche `eng`. Sur macOS, `brew install tesseract` fournit ce modèle de langue. Avec l’environnement Python activé, lancez `OCR_LANG=eng LLM_MODEL= python -m pytest -q -rs tests/test_document_agent.py::test_scanned_pdf_uses_ocr` pour vérifier le montant, la date et la zone du devis scanné. [Formule Tesseract](https://formulae.brew.sh/formula/tesseract)

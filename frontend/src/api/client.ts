@@ -61,6 +61,13 @@ export const httpApi: Api = {
   reprocessClaim: (id, options) => request(`${claimPath(id)}/reprocess${query(options)}`, post()),
   reviewClaim: (id, action) =>
     request(`${claimPath(id)}/review`, post(JSON.stringify(action), { 'Content-Type': 'application/json' })),
+  submitDocuments: (id, requestId, files) => {
+    const form = new FormData()
+    form.set('request_id', String(requestId))
+    for (const file of files) form.append('files', file)
+    return request(`${claimPath(id)}/documents`, post(form))
+  },
+  retryDocumentNotice: (id, requestId) => request(`${claimPath(id)}/documents/${requestId}/retry-notice`, post()),
   getAudit: (id) => request(`${claimPath(id)}/audit`),
   listClauses: () => request('/api/clauses'),
   getMetrics: () => request('/api/metrics'),

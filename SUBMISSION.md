@@ -1,20 +1,22 @@
 # Checklist de rendu
 
+**Verdict après P0 et P1** — prêt pour le rendu comme prototype automobile de hackathon. Réévaluation technique de **82/100** sur la grille du projet. [Évaluation actualisée](docs/report/axa-evaluation.md)
+
 ## Éléments vérifiés
 
 - [x] Instructions d’installation et commandes de reproduction. [Guide](README.md#reproduire-la-démonstration-et-lévaluation)
-- [x] Prototype exécuté sur les quatre dossiers de référence avec l’API et une base SQLite neuve. [File des dossiers](docs/demo/screenshots/01-file-des-dossiers.jpg)
+- [x] Quatre dossiers de référence vérifiés via l’API sur une installation Docker avec PostgreSQL neuf. [Résultats](docs/report/axa-evaluation.md#vérifications)
 - [x] Schéma EvidenceStore et décision citant ses preuves. [Schéma](contracts/evidence-store.schema.json) · [Preuves à l’écran](docs/demo/screenshots/03-preuves-et-provenance.jpg)
 - [x] Score de risque expliqué par des incohérences citables. [Signaux](docs/demo/screenshots/05-signaux-incoherence.jpg)
-- [x] Cas dégradé et revue humaine. Le devis manquant déclenche la revue, la demande de pièces garde le dossier ouvert et le résultat du gestionnaire persiste après rechargement. [Cas dégradé](docs/demo/screenshots/04-cas-degrade.jpg) · [Décision du gestionnaire](docs/demo/screenshots/08-decision-du-gestionnaire.jpg)
-- [x] Protocole et chiffres vérifiés sur les deux jeux d’évaluation. [Rapport](results/eval-report.md)
+- [x] Cas dégradé et revue humaine. L’assuré peut déposer le devis scanné sur le dossier initial, avec les deux traitements conservés en base. L’échec du courriel est visible et l’envoi peut être relancé. [Résultats](docs/report/axa-evaluation.md#vérifications)
+- [x] Les deux jeux de perturbations ont été relancés. Un jeu indépendant ajoute des labels manuels, des photos publiques et des devis scannés. [Protocole](eval/independent/README.md) · [Résultats](results/independent-eval.json)
 - [x] Limites, coût, latence et risques documentés. [Limites](docs/report/limitations.md)
-- [x] Déroulé de 6 min 40 et captures prêts pour la soutenance. [Déroulé et captures](docs/demo/README.md)
+- [x] Déroulé de 6 min 40 et captures disponibles. [Déroulé et captures](docs/demo/README.md)
 - [x] Dossiers et captures de démonstration synthétiques. Contrôle local des chemins sensibles et des motifs courants de secrets dans les sources versionnées effectué.
 
 ## Avant l’envoi
 
-- [ ] Répéter le déroulé à deux avec le chronomètre.
+- [ ] Ramener le déroulé à cinq minutes et le répéter à deux avec le chronomètre.
 - [ ] Remettre le lien du dépôt et les pièces demandées via le canal de rendu de l’équipe.
 
 ## Format de demonstration

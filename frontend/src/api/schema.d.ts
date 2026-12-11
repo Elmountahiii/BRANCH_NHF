@@ -175,6 +175,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/claims/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Documents */
+        post: operations["submitDocuments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/claims/{id}/documents/{request_id}/retry-notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Document Notice */
+        post: operations["retryDocumentNotice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/claims/{id}/audit": {
         parameters: {
             query?: never;
@@ -273,7 +307,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "processed" | "reprocessed" | "confirmed" | "overridden" | "documents_requested";
+            type: "processed" | "reprocessed" | "confirmed" | "overridden" | "documents_requested" | "documents_submitted";
             /** Payload */
             payload: {
                 [key: string]: unknown;
@@ -285,6 +319,13 @@ export interface components {
             claim: string;
             /** Files */
             files?: string[];
+        };
+        /** Body_submitDocuments */
+        Body_submitDocuments: {
+            /** Request Id */
+            request_id: number;
+            /** Files */
+            files: string[];
         };
         /** Claim */
         Claim: {
@@ -317,6 +358,7 @@ export interface components {
             attachments: components["schemas"]["Attachment"][];
             /** Audit */
             audit: components["schemas"]["AuditEvent"][];
+            document_request?: components["schemas"]["DocumentRequest"] | null;
         };
         /** ClaimSummary */
         ClaimSummary: {
@@ -451,6 +493,20 @@ export interface components {
              * @enum {string}
              */
             label: "COVERED" | "NOT_COVERED" | "HUMAN_REVIEW";
+        };
+        /** DocumentRequest */
+        DocumentRequest: {
+            /** Id */
+            id: number;
+            /** Reason */
+            reason: string;
+            /** Delivery */
+            delivery?: ("pending" | "sent" | "failed" | "unavailable") | null;
+            /**
+             * Can Retry
+             * @default false
+             */
+            can_retry: boolean;
         };
         /**
          * ErrorState
@@ -988,6 +1044,73 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submitDocuments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_submitDocuments"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retryDocumentNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentRequest"];
+                };
             };
             /** @description Validation Error */
             422: {

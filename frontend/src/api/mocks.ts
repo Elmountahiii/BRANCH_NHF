@@ -153,8 +153,13 @@ export const mockApi: Api = {
     const type = ({ confirm: 'confirmed', override: 'overridden', request_documents: 'documents_requested' } as const)[action.action]
     const event = audit(id, type, reviewer, payload)
     detail.audit.push(event)
+    detail.document_request = type === 'documents_requested'
+      ? { id: event.id, reason, delivery: 'unavailable', can_retry: false }
+      : null
     return delay(event)
   },
+  submitDocuments: async () => { throw new ApiError(501, 'Le dépôt de pièces nécessite l’API en direct.') },
+  retryDocumentNotice: async () => { throw new ApiError(501, 'L’envoi du courriel nécessite l’API en direct.') },
   getAudit: async (id) => delay(find(id).audit),
   listClauses: () => delay(clauses),
   getMetrics: () => {

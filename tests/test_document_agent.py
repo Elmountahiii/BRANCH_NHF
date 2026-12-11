@@ -83,8 +83,8 @@ def test_scanned_pdf_uses_ocr(pdfs, expected):
 
 
 @pytest.mark.skipif(HAS_TESSERACT, reason="tesseract installed")
-def test_scanned_pdf_without_ocr_is_low_quality(pdfs):
-    assert run(pdfs["scanned"]) == ([], [ErrorState.low_quality])
+def test_scanned_pdf_without_ocr_records_extraction_failure(pdfs):
+    assert run(pdfs["scanned"]) == ([], [ErrorState.extraction_failed])
 
 
 INJECTIONS = [

@@ -43,19 +43,26 @@ def test_opposite_sides_go_to_human_review(monkeypatch):
 
 
 @pytest.mark.parametrize("text", [
-    "La décision indique que le sinistre est couvert (coverage_decision : covered) [C-01] [C-05].",
-    "Le sinistre est couvert [C-01]. Collision damage is covered when the incident occurs [C-05].",
-    "Le sinistre n'est pas couvert [C-01] [C-05].",
+    "Le résultat est en attente (coverage_decision : undetermined) [C-03].",
+    "The claim requires review [C-03].",
+    "Le sinistre est couvert [C-03].",
+    "Un règlement de 9 999 € est prévu [C-03].",
 ])
 def test_unclean_explanation_falls_back_to_template(text, monkeypatch):
+    def missing_estimate():
+        store = _store()
+        store.evidences.remove(store.get("ev-pdf-estimate-amount"))
+        return store
+
     monkeypatch.setattr(config, "LLM_MODEL", "")
-    expected = arbiter.decide(_store(), load_clauses())
+    expected = arbiter.decide(missing_estimate(), load_clauses())
     monkeypatch.setattr(config, "LLM_MODEL", "test/model")
     monkeypatch.setattr(arbiter.llm, "complete_json",
                         lambda _p, schema: (schema(explanation=text), {"calls": 1, "tokens": 1, "ms": 1}))
-    result = arbiter.decide(_store(), load_clauses())
+    result = arbiter.decide(missing_estimate(), load_clauses())
+    assert result.trace.llm_calls == 2
     assert result.explanation == expected.explanation
-    assert (result.error_states, result.confidence) == ([], expected.confidence)
+    assert (result.error_states, result.confidence) == (expected.error_states, expected.confidence)
 
 
 def test_clean_text_and_contradiction_on_an_undecided_claim(monkeypatch):

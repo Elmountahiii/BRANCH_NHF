@@ -47,6 +47,7 @@ SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
 SMTP_USER = os.getenv("SMTP_USER", "")
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
 SMTP_STARTTLS = os.getenv("SMTP_STARTTLS", "true").lower() in ("1", "true", "yes")
+DOCUMENT_EMAIL_RETRY_AFTER_S = 120  # recover pending sends after a server interruption
 MAIL_FROM = os.getenv("MAIL_FROM", "no-reply@vericlaim.test")
 APP_URL = os.getenv("APP_URL", "http://localhost:5173").rstrip("/")  # used in links inside emails
 

@@ -12,6 +12,7 @@ COPY api api
 COPY tools tools
 COPY contracts contracts
 COPY data/synthetic-dataset data/synthetic-dataset
+COPY data/sample-claim data/sample-claim
 COPY results/eval-report.json results/eval-report.json
 RUN useradd --create-home app && mkdir -p storage && chown app storage
 USER app

@@ -22,14 +22,18 @@ Description + at least one damage image + a repair estimate. Unreadable (low_qua
 
 ## Arbiter rule order (first match wins)
 1. invalid_input or unknown policy -> undetermined, human_review
-2. incident date outside policy period -> not_covered, automatic, [C-01]
-3. incident type not in coverage or excluded (mechanical_failure -> C-02; collision needs collision_damage) -> not_covered, automatic, [C-02]
+2. collision outside policy period -> not_covered, automatic, [C-01]
+3. declared mechanical_failure -> not_covered, automatic, [C-02]. Other incident types and collision without collision_damage coverage go to human review when the synthetic policy has no applicable clause.
 4. required evidence missing/unreadable -> undetermined, human_review, fraud_risk=unknown, [C-03]
 5. fraud_score >= FRAUD_REVIEW_THRESHOLD or consistency=inconsistent -> undetermined, fraud_review, [C-01, C-04]
 6. key evidence confidence < LOW_CONFIDENCE_THRESHOLD -> undetermined, human_review
 7. else covered, automatic, eligible = estimate - deductible (min 0), [C-01, C-05]
 Rules 1-3 skip fraud review (a declined claim pays nothing). Citations also list the ev-* used.
 Confidence = min confidence of evidence used, x0.8 per error state.
+
+Competing estimates with different extracted values go to human review before missing-evidence and fraud scoring rules. Keep each source and value in the registered estimate field's `estimate_observations`.
+
+The arbiter verifies applicable provisions with BM25 against the supplied synthetic policy. Failed lookup or a changed provision sends the claim to review. The policy coverage evidence records retrieved and applied clause IDs under `clause_retrieval`.
 
 ## Fraud signals (noisy-OR: score = 1 - prod(1 - w))
 | code | w | fires when |
@@ -51,4 +55,4 @@ See `Decision` in models.py; write with `decision.to_output()` to `results/<clai
 Label: covered->COVERED, not_covered->NOT_COVERED, any review route->HUMAN_REVIEW.
 
 ## LLM
-LiteLLM -> Ollama (`LLM_MODEL`, e.g. ollama/qwen2.5:7b-instruct). Empty LLM_MODEL = no calls, deterministic fallback everywhere. Log calls, tokens, latency in Decision.trace.
+LiteLLM -> Ollama (`LLM_MODEL`, e.g. ollama/qwen2.5:7b-instruct). Empty LLM_MODEL = no calls, deterministic fallback everywhere. Automatic decisions always use deterministic coverage and payout wording. Log calls, tokens, latency in Decision.trace.

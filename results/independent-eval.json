@@ -1,0 +1,519 @@
+{
+  "benchmark": "independent-v1",
+  "inputs_sha256": "923962180c3c1f1c9bd8798bffc52866502edeb0e5efa5eabace6417fd4f4e33",
+  "labels_sha256": "4868483cf052662ef05473ea19bf1460390f753e7d48f36e9921157e5887a166",
+  "configuration": {
+    "python": "3.13.16",
+    "platform": "Darwin",
+    "architecture": "arm64",
+    "ocr_language": "eng",
+    "weights_sha256": "71e47fa482ff2a5292dba9ce195c7dd299284ff2b284cfa259a51f120c40aee4",
+    "llm": "disabled"
+  },
+  "metrics": {
+    "coverage_accuracy": {
+      "value": 0.9,
+      "numerator": 9,
+      "denominator": 10
+    },
+    "route_accuracy": {
+      "value": 0.9,
+      "numerator": 9,
+      "denominator": 10
+    },
+    "approval_precision": {
+      "value": 1.0,
+      "numerator": 2,
+      "denominator": 2
+    },
+    "approval_recall": {
+      "value": 0.6666666666666666,
+      "numerator": 2,
+      "denominator": 3
+    },
+    "approved_payout_exact": {
+      "value": 1.0,
+      "numerator": 2,
+      "denominator": 2
+    },
+    "benign_fraud_review_rate": {
+      "value": 0.0,
+      "numerator": 0,
+      "denominator": 9
+    },
+    "fraud_review_recall": {
+      "value": 1.0,
+      "numerator": 1,
+      "denominator": 1
+    },
+    "photo_damage_exact": {
+      "value": 0.8333333333333334,
+      "numerator": 5,
+      "denominator": 6
+    },
+    "estimate_field_exact": {
+      "amount_eur": {
+        "value": 1.0,
+        "numerator": 8,
+        "denominator": 8
+      },
+      "estimate_date": {
+        "value": 1.0,
+        "numerator": 8,
+        "denominator": 8
+      },
+      "zone": {
+        "value": 1.0,
+        "numerator": 8,
+        "denominator": 8
+      }
+    },
+    "clause_support_precision": {
+      "value": 1.0,
+      "numerator": 10,
+      "denominator": 10
+    },
+    "required_clause_recall": {
+      "value": 0.8333333333333334,
+      "numerator": 10,
+      "denominator": 12
+    },
+    "invalid_citation_case_rate": {
+      "value": 0.0,
+      "numerator": 0,
+      "denominator": 10
+    },
+    "expected_error_recall": {
+      "value": 1.0,
+      "numerator": 1,
+      "denominator": 1
+    }
+  },
+  "cases": [
+    {
+      "case_id": "IND-01",
+      "title": "Collision documentée, PDF natif",
+      "expected": {
+        "route": "automatic",
+        "coverage": "covered",
+        "rationale": "Photo du bouclier endommagé, devis concordant et date garantie.",
+        "clauses": {
+          "C-01": [
+            "ev-form-incident-date",
+            "ev-policy-period"
+          ],
+          "C-05": [
+            "ev-pdf-estimate-amount",
+            "ev-policy-deductible"
+          ]
+        },
+        "expected_fields": {
+          "amount_eur": 1475.5,
+          "estimate_date": "2026-09-07",
+          "zone": "avant"
+        },
+        "damage_visible": true,
+        "payout_eur": 1175.5,
+        "required_errors": []
+      },
+      "coverage": "covered",
+      "route": "automatic",
+      "payout_eur": 1175.5,
+      "estimate_fields": {
+        "amount_eur": 1475.5,
+        "estimate_date": "2026-09-07",
+        "zone": "avant"
+      },
+      "damage_visible": true,
+      "image_backend": "yolo",
+      "image_confidence": 0.76,
+      "cited_clauses": [
+        "C-01",
+        "C-05"
+      ],
+      "supported_clauses": [
+        "C-01",
+        "C-05"
+      ],
+      "invalid_citations": [],
+      "error_states": [],
+      "runner_ms": 2206.37
+    },
+    {
+      "case_id": "IND-02",
+      "title": "Collision documentée, devis scanné",
+      "expected": {
+        "route": "automatic",
+        "coverage": "covered",
+        "rationale": "Photo de l’avant endommagé et trois champs lisibles dans le devis scanné.",
+        "clauses": {
+          "C-01": [
+            "ev-form-incident-date",
+            "ev-policy-period"
+          ],
+          "C-05": [
+            "ev-pdf-estimate-amount",
+            "ev-policy-deductible"
+          ]
+        },
+        "expected_fields": {
+          "amount_eur": 885.25,
+          "estimate_date": "2026-10-07",
+          "zone": "avant"
+        },
+        "damage_visible": true,
+        "payout_eur": 385.25,
+        "required_errors": []
+      },
+      "coverage": "undetermined",
+      "route": "human_review",
+      "payout_eur": null,
+      "estimate_fields": {
+        "amount_eur": 885.25,
+        "estimate_date": "2026-10-07",
+        "zone": "avant"
+      },
+      "damage_visible": true,
+      "image_backend": "yolo",
+      "image_confidence": 0.27,
+      "cited_clauses": [],
+      "supported_clauses": [],
+      "invalid_citations": [],
+      "error_states": [
+        "low_quality"
+      ],
+      "runner_ms": 757.3
+    },
+    {
+      "case_id": "IND-03",
+      "title": "Collision documentée, couverture PDF et scan",
+      "expected": {
+        "route": "automatic",
+        "coverage": "covered",
+        "rationale": "Dommages frontaux visibles. Le devis se trouve après la page de couverture.",
+        "clauses": {
+          "C-01": [
+            "ev-form-incident-date",
+            "ev-policy-period"
+          ],
+          "C-05": [
+            "ev-pdf-estimate-amount",
+            "ev-policy-deductible"
+          ]
+        },
+        "expected_fields": {
+          "amount_eur": 3260,
+          "estimate_date": "2026-11-06",
+          "zone": "avant"
+        },
+        "damage_visible": true,
+        "payout_eur": 2510,
+        "required_errors": []
+      },
+      "coverage": "covered",
+      "route": "automatic",
+      "payout_eur": 2510.0,
+      "estimate_fields": {
+        "amount_eur": 3260,
+        "estimate_date": "2026-11-06",
+        "zone": "avant"
+      },
+      "damage_visible": true,
+      "image_backend": "yolo",
+      "image_confidence": 0.87,
+      "cited_clauses": [
+        "C-01",
+        "C-05"
+      ],
+      "supported_clauses": [
+        "C-01",
+        "C-05"
+      ],
+      "invalid_citations": [],
+      "error_states": [],
+      "runner_ms": 648.49
+    },
+    {
+      "case_id": "IND-04",
+      "title": "Incohérences de chronologie et de montant",
+      "expected": {
+        "route": "fraud_review",
+        "coverage": "undetermined",
+        "rationale": "Le devis est antérieur au choc et son montant ne correspond pas à la déclaration.",
+        "clauses": {
+          "C-01": [
+            "ev-form-incident-date",
+            "ev-policy-period"
+          ],
+          "C-04": [
+            "ev-form-declared-amount",
+            "ev-pdf-estimate-amount",
+            "ev-pdf-estimate-date"
+          ]
+        },
+        "expected_fields": {
+          "amount_eur": 2100,
+          "estimate_date": "2026-06-20",
+          "zone": "avant"
+        },
+        "damage_visible": true,
+        "payout_eur": null,
+        "required_errors": []
+      },
+      "coverage": "undetermined",
+      "route": "fraud_review",
+      "payout_eur": null,
+      "estimate_fields": {
+        "amount_eur": 2100,
+        "estimate_date": "2026-06-20",
+        "zone": "avant"
+      },
+      "damage_visible": true,
+      "image_backend": "yolo",
+      "image_confidence": 0.78,
+      "cited_clauses": [
+        "C-01",
+        "C-04"
+      ],
+      "supported_clauses": [
+        "C-01",
+        "C-04"
+      ],
+      "invalid_citations": [],
+      "error_states": [
+        "needs_human_review"
+      ],
+      "runner_ms": 385.72
+    },
+    {
+      "case_id": "IND-05",
+      "title": "Rayure déclarée, photo sans dommage visible",
+      "expected": {
+        "route": "human_review",
+        "coverage": "undetermined",
+        "rationale": "La photo ne permet pas de confirmer une rayure. Une vérification ordinaire est justifiée.",
+        "clauses": {},
+        "expected_fields": {
+          "amount_eur": 690,
+          "estimate_date": "2026-08-08",
+          "zone": "avant"
+        },
+        "damage_visible": false,
+        "payout_eur": null,
+        "required_errors": []
+      },
+      "coverage": "undetermined",
+      "route": "human_review",
+      "payout_eur": null,
+      "estimate_fields": {
+        "amount_eur": 690,
+        "estimate_date": "2026-08-08",
+        "zone": "avant"
+      },
+      "damage_visible": false,
+      "image_backend": "yolo",
+      "image_confidence": 0.7,
+      "cited_clauses": [],
+      "supported_clauses": [],
+      "invalid_citations": [],
+      "error_states": [
+        "needs_human_review"
+      ],
+      "runner_ms": 225.95
+    },
+    {
+      "case_id": "IND-06",
+      "title": "Côté incertain, photo sans dommage visible",
+      "expected": {
+        "route": "human_review",
+        "coverage": "undetermined",
+        "rationale": "Écart plausible de désignation droite/gauche et photo sans dommage visible.",
+        "clauses": {},
+        "expected_fields": {
+          "amount_eur": 940,
+          "estimate_date": "2026-09-25",
+          "zone": "avant gauche"
+        },
+        "damage_visible": false,
+        "payout_eur": null,
+        "required_errors": []
+      },
+      "coverage": "undetermined",
+      "route": "human_review",
+      "payout_eur": null,
+      "estimate_fields": {
+        "amount_eur": 940,
+        "estimate_date": "2026-09-25",
+        "zone": "avant gauche"
+      },
+      "damage_visible": true,
+      "image_backend": "yolo",
+      "image_confidence": 0.5,
+      "cited_clauses": [],
+      "supported_clauses": [],
+      "invalid_citations": [],
+      "error_states": [
+        "needs_human_review"
+      ],
+      "runner_ms": 248.82
+    },
+    {
+      "case_id": "IND-07",
+      "title": "Collision antérieure à la prise d’effet",
+      "expected": {
+        "route": "automatic",
+        "coverage": "not_covered",
+        "rationale": "La collision est antérieure à la prise d’effet de la police.",
+        "clauses": {
+          "C-01": [
+            "ev-form-incident-date",
+            "ev-policy-period"
+          ]
+        },
+        "expected_fields": {
+          "amount_eur": 1320,
+          "estimate_date": "2026-04-20",
+          "zone": "avant"
+        },
+        "damage_visible": null,
+        "payout_eur": null,
+        "required_errors": []
+      },
+      "coverage": "not_covered",
+      "route": "automatic",
+      "payout_eur": null,
+      "estimate_fields": {
+        "amount_eur": 1320,
+        "estimate_date": "2026-04-20",
+        "zone": "avant"
+      },
+      "damage_visible": null,
+      "image_backend": null,
+      "image_confidence": null,
+      "cited_clauses": [
+        "C-01"
+      ],
+      "supported_clauses": [
+        "C-01"
+      ],
+      "invalid_citations": [],
+      "error_states": [],
+      "runner_ms": 4.69
+    },
+    {
+      "case_id": "IND-08",
+      "title": "Panne mécanique sans collision",
+      "expected": {
+        "route": "automatic",
+        "coverage": "not_covered",
+        "rationale": "Cause déclarée mécanique sans collision.",
+        "clauses": {
+          "C-02": [
+            "ev-form-incident-type",
+            "ev-policy-coverage"
+          ]
+        },
+        "expected_fields": {
+          "amount_eur": 2140,
+          "estimate_date": "2026-10-24",
+          "zone": "moteur"
+        },
+        "damage_visible": null,
+        "payout_eur": null,
+        "required_errors": []
+      },
+      "coverage": "not_covered",
+      "route": "automatic",
+      "payout_eur": null,
+      "estimate_fields": {
+        "amount_eur": 2140,
+        "estimate_date": "2026-10-24",
+        "zone": "moteur"
+      },
+      "damage_visible": null,
+      "image_backend": null,
+      "image_confidence": null,
+      "cited_clauses": [
+        "C-02"
+      ],
+      "supported_clauses": [
+        "C-02"
+      ],
+      "invalid_citations": [],
+      "error_states": [],
+      "runner_ms": 6.61
+    },
+    {
+      "case_id": "IND-09",
+      "title": "Courrier sans devis joint",
+      "expected": {
+        "route": "human_review",
+        "coverage": "undetermined",
+        "rationale": "Le courrier ne contient pas de devis et aucune photo n’est fournie.",
+        "clauses": {
+          "C-03": []
+        },
+        "expected_fields": {},
+        "damage_visible": null,
+        "payout_eur": null,
+        "required_errors": []
+      },
+      "coverage": "undetermined",
+      "route": "human_review",
+      "payout_eur": null,
+      "estimate_fields": {},
+      "damage_visible": null,
+      "image_backend": null,
+      "image_confidence": null,
+      "cited_clauses": [
+        "C-03"
+      ],
+      "supported_clauses": [
+        "C-03"
+      ],
+      "invalid_citations": [],
+      "error_states": [
+        "needs_human_review",
+        "low_quality"
+      ],
+      "runner_ms": 4.91
+    },
+    {
+      "case_id": "IND-10",
+      "title": "Scan vierge",
+      "expected": {
+        "route": "human_review",
+        "coverage": "undetermined",
+        "rationale": "Le scan est vierge et ne permet pas d’établir un devis.",
+        "clauses": {
+          "C-03": []
+        },
+        "expected_fields": {},
+        "damage_visible": null,
+        "payout_eur": null,
+        "required_errors": [
+          "low_quality"
+        ]
+      },
+      "coverage": "undetermined",
+      "route": "human_review",
+      "payout_eur": null,
+      "estimate_fields": {},
+      "damage_visible": null,
+      "image_backend": null,
+      "image_confidence": null,
+      "cited_clauses": [
+        "C-03"
+      ],
+      "supported_clauses": [
+        "C-03"
+      ],
+      "invalid_citations": [],
+      "error_states": [
+        "needs_human_review",
+        "low_quality"
+      ],
+      "runner_ms": 391.42
+    }
+  ]
+}

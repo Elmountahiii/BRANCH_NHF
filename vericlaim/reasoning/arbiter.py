@@ -8,8 +8,9 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from vericlaim import config, llm
 from vericlaim.contract.citations import check_support, citation_candidates, extract_citations, validate_citations
 from vericlaim.contract.clauses import Clause
+from vericlaim.contract.retriever import retrieve
 from vericlaim.models import CoverageDecision, Decision, ErrorState, EvidenceStore, FraudBlock, Route
-from vericlaim.reasoning.consistency import SIDE_CONFLICT, audit
+from vericlaim.reasoning.consistency import ESTIMATE_CONFLICT, SIDE_CONFLICT, audit
 from vericlaim.reasoning.coverage_rules import apply_rules
 from vericlaim.reasoning.fraud import score
 from vericlaim.reasoning.wording import is_clean
@@ -18,6 +19,15 @@ _EVIDENCE_NAMES = {
     "incident_description": "description du sinistre",
     "damage_image": "photo des dommages",
     "repair_estimate": "devis de réparation",
+}
+# The rules model these exact provisions of the synthetic policy.
+# If the wording changes, require review until the corresponding rule is checked.
+_CLAUSE_PROVISIONS = {
+    "C-01": ("collision damage is covered", "between the policy effective dates"),
+    "C-02": ("mechanical failure without an insured collision is excluded",),
+    "C-03": ("missing evidence does not prove fraud", "requires human review"),
+    "C-04": ("material contradictions", "require a fraud review"),
+    "C-05": ("the deductible stated in the policy is subtracted",),
 }
 
 
@@ -41,6 +51,8 @@ def _template(decision: Decision, store: EvidenceStore) -> str:
         text = "Le dossier est transmis pour examen afin de vérifier les références de la décision."
     elif ErrorState.invalid_input in decision.error_states:
         text = "Le dossier est transmis pour examen afin de vérifier les données du sinistre et de la police."
+    elif ESTIMATE_CONFLICT in store.consistency.issues:
+        text = f"{ESTIMATE_CONFLICT} Le dossier est transmis pour déterminer quel devis retenir."
     elif decision.missing_evidence:
         missing = ", ".join(_EVIDENCE_NAMES[label] for label in decision.missing_evidence)
         text = f"Le dossier est transmis pour examen. Pièces manquantes ou illisibles ({missing})."
@@ -114,6 +126,20 @@ def _explain(decision: Decision, store: EvidenceStore, clauses: Mapping[str, Cla
             return
 
 
+def _ground_clauses(required: list[str], clauses: Mapping[str, Clause]) -> tuple[list[str], set[str]]:
+    retrieved = []
+    unsupported = set()
+    for clause_id in required:
+        provisions = _CLAUSE_PROVISIONS[clause_id]
+        candidates = retrieve(" ".join(provisions), k=1, policy=clauses, positive_only=True)
+        retrieved.extend(clause.id for clause in candidates)
+        if not candidates or candidates[0].id != clause_id:
+            unsupported.add(clause_id)
+        elif not all(phrase in " ".join(candidates[0].text.casefold().split()) for phrase in provisions):
+            unsupported.add(clause_id)
+    return list(dict.fromkeys(retrieved)), unsupported
+
+
 def decide(store: EvidenceStore, clauses: Mapping[str, Clause]) -> Decision:
     """Return a decision from the evidence and supplied clauses."""
     consistency, checks = audit(store)
@@ -122,18 +148,26 @@ def decide(store: EvidenceStore, clauses: Mapping[str, Clause]) -> Decision:
     store.fraud = FraudBlock(score=0.0)
     decision = apply_rules(store, checks, lambda: score(store, checks))
 
-    invalid = validate_citations(decision.citations, store, clauses)
-    unsupported = check_support(decision, store, clauses=clauses)
-    if invalid or unsupported:
+    required = [citation for citation in decision.citations if citation.startswith("C-")]
+    retrieved, unsupported = _ground_clauses(required, clauses)
+    invalid = set(validate_citations(decision.citations, store, clauses)) | unsupported
+    if invalid or check_support(decision, store, clauses=clauses):
         _citation_error(decision)
         decision.coverage_decision = CoverageDecision.undetermined
         decision.route = Route.human_review
         decision.eligible_amount_eur = None
         decision.citations = [citation for citation in decision.citations if citation not in invalid]
-        decision.explanation = _template(decision, store)
-        return decision
+
+    policy_evidence = store.get("ev-policy-coverage")
+    if policy_evidence is not None:
+        policy_evidence.attributes["clause_retrieval"] = {
+            "retrieved_clause_ids": retrieved,
+            "applied_clause_ids": [c for c in required if c in decision.citations],
+        }
 
     decision.explanation = _template(decision, store)
-    if config.LLM_MODEL and decision.citations:
+    # Coverage and payout wording must come from the same rule as the structured decision.
+    if (config.LLM_MODEL and decision.route != Route.automatic and decision.citations
+            and ErrorState.citation_invalid not in decision.error_states and ESTIMATE_CONFLICT not in consistency.issues):
         _explain(decision, store, clauses)
     return decision

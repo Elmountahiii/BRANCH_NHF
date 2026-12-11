@@ -6,11 +6,11 @@ Les jeux de développement et de test figé contiennent respectivement 20 et 40 
 
 ## Extraction et décision
 
-Les vérifications de YOLO sur une photo de dommage et de Tesseract sur un devis scanné démontrent que ces chemins d’extraction s’exécutent. Leur précision sur un corpus représentatif est non mesurée. Les poids YOLO et le moteur Tesseract sont des prérequis locaux pour ces deux vérifications. La validation VehiDE consignée par l’équipe contient des véhicules endommagés. Le taux de fausses alertes sur véhicules intacts est non mesuré. Les contrôles de cohérence orientent les dossiers litigieux vers un gestionnaire. La performance du score de risque sur des dossiers réels est non mesurée. [Reproduction des vérifications](../../README.md#reproduire-la-démonstration-et-lévaluation) · [Évaluation du détecteur](../../results/damage-model-eval.json)
+Le jeu indépendant a retrouvé 24/24 champs de devis. Sur deux photos de véhicules intacts, YOLO a signalé un dommage sur l’une des deux. Le dossier correspondant est resté en revue. Ces effectifs ne permettent pas d’estimer la précision de l’extraction ni le taux de fausses alertes sur une population représentative. Les poids YOLO et Tesseract restent des prérequis. La performance du score de risque sur de vrais sinistres est non mesurée. [Résultats indépendants](../../results/independent-eval.json) · [Évaluation du détecteur](../../results/damage-model-eval.json)
 
 ## Citations et intervention humaine
 
-Aucune décision publiée ne contient de citation invalide dans les deux jeux (0/20 et 0/40). La récupération des clauses attendues reste partielle (20/26 et 40/48). Les brouillons rejetés proviennent d’injections simulées (4/4 et 6/6). La justesse sémantique des explications d’un modèle de langage est non mesurée. La demande de pièces alimente le journal de la démonstration. Le nom du gestionnaire est déclaratif et le prototype utilise une base SQLite locale. [Résultats mesurés](../../results/eval-report.json) · [Contrat d’API](../../.claude/context/spec-api.md)
+Aucune décision publiée ne contient de citation inexistante dans les deux jeux de perturbations (0/20 et 0/40). Le rappel des clauses attendues reste partiel (20/26 et 40/48). Les brouillons rejetés proviennent d’injections simulées (4/4 et 6/6). La justesse sémantique des explications d’un modèle de langage est non mesurée. Avec des comptes activés, l’assuré peut ajouter les pièces au même dossier et le réviseur peut relancer un courriel échoué. Une interruption après acceptation du message par le serveur SMTP pourrait provoquer un doublon lors d’une relance. [Résultats mesurés](../../results/eval-report.json) · [Contrat d’API](../../.claude/context/spec-api.md)
 
 ## Coût et latence
 

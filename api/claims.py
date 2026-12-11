@@ -8,7 +8,8 @@ import re
 import shutil
 import tempfile
 import threading
-from datetime import date
+from contextlib import ExitStack
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile
@@ -16,8 +17,8 @@ from sqlalchemy import func, update
 from sqlmodel import Session, select
 
 from vericlaim import config, orchestrator
-from vericlaim.api_models import AuditEvent, ClaimDetail, ClaimSummary
-from vericlaim.db import AuditRow, ClaimRow, DecisionRun, utcnow
+from vericlaim.api_models import AuditEvent, ClaimDetail, ClaimSummary, DocumentRequest
+from vericlaim.db import AuditRow, ClaimRow, DecisionRun, DocumentDelivery, utcnow
 from vericlaim.ingestion import classify_attachment, load_case, load_folder
 from vericlaim.ingestion.validate import ALLOWED_EXTENSIONS
 from vericlaim.models import Claim, ErrorState
@@ -54,6 +55,7 @@ def lock_open_claim(db: Session, claim_id: str) -> ClaimRow:
     row = get_row(db, claim_id)
     if result.rowcount == 0:
         raise bad("claim is closed", 409)
+    db.refresh(row)
     return row
 
 
@@ -85,6 +87,8 @@ def for_client(detail: ClaimDetail) -> ClaimDetail:
         e["attributes"].pop("also_used_in", None)  # would name another person's claim
     for event in d["audit"]:
         event["actor"], event["payload"] = "VeriClaim", {}
+    if request := d["document_request"]:
+        request.update(delivery=None, can_retry=False)
     return ClaimDetail.model_validate(d)
 
 
@@ -96,6 +100,23 @@ def to_event(a: AuditRow) -> AuditEvent:
 def audit_trail(db: Session, claim_id: str) -> list[AuditEvent]:
     rows = db.exec(select(AuditRow).where(AuditRow.claim_id == claim_id).order_by(AuditRow.id)).all()
     return [to_event(a) for a in rows]
+
+
+def pending_document_request(db: Session, row: ClaimRow) -> DocumentRequest | None:
+    if row.status == "closed":
+        return None
+    event = db.exec(select(AuditRow).where(
+        AuditRow.claim_id == row.id, AuditRow.type.in_(("documents_requested", "documents_submitted")),
+    ).order_by(AuditRow.id.desc()).limit(1)).first()
+    if event is None or event.type != "documents_requested":
+        return None
+    delivery = db.get(DocumentDelivery, event.id)
+    status = delivery.status if delivery else "unavailable"
+    stale = delivery is not None and status == "pending" and (
+        datetime.now(timezone.utc) - datetime.fromisoformat(delivery.updated_at.replace("Z", "+00:00"))
+    ).total_seconds() >= config.DOCUMENT_EMAIL_RETRY_AFTER_S
+    return DocumentRequest(id=event.id, reason=json.loads(event.payload_json)["reason"], delivery=status,
+                           can_retry=bool(owner_of(row)) and (status in ("failed", "unavailable") or stale))
 
 
 def summary(row: ClaimRow, run: DecisionRun) -> ClaimSummary:
@@ -122,7 +143,8 @@ def detail(db: Session, claim_id: str) -> ClaimDetail:
     return ClaimDetail(summary=summary(row, run), claim=json.loads(row.claim_json), store=json.loads(run.store_json),
                        decision=json.loads(run.decision_json), final_decision=final,
                        final_amount_eur=amount if amount is not None and math.isfinite(amount) else None,
-                       attachments=attachments, audit=audit_trail(db, claim_id))
+                       attachments=attachments, audit=audit_trail(db, claim_id),
+                       document_request=pending_document_request(db, row))
 
 
 def _stored_zones(row: ClaimRow | None) -> dict[str, str]:
@@ -150,7 +172,7 @@ def _known_images(db: Session, claim_id: str) -> dict[str, str]:
 
 def record(db: Session, claim: Claim, target, names: list[str], event: str, payload: dict,
            llm_off=False, *, seeded_reprocess: bool = False, zones: dict[str, str] | None = None,
-           owner: str | None = None) -> None:
+           owner: str | None = None, expected_run_id: int | None = None) -> None:
     """Run the pipeline and write claim + decision run + audit event in one transaction."""
     with _pipeline_lock:
         zones = zones if zones is not None else _stored_zones(db.get(ClaimRow, claim.claim_id))
@@ -166,8 +188,10 @@ def record(db: Session, claim: Claim, target, names: list[str], event: str, payl
             config.LLM_MODEL, config.VLM_MODEL = saved
     claim = claim.model_copy(update={"attachments": names})
     status = "processed" if decision.route.value == "automatic" else "in_review"
-    with write_lock:
-        row = lock_open_claim(db, claim.claim_id) if event == "reprocessed" else db.get(ClaimRow, claim.claim_id)
+    with write_lock, ExitStack() as undo_files:
+        row = lock_open_claim(db, claim.claim_id) if expected_run_id is not None else db.get(ClaimRow, claim.claim_id)
+        if expected_run_id is not None and latest_run(db, claim.claim_id).id != expected_run_id:
+            raise bad("the claim was reprocessed, reload and try again", 409)
         if row is None:
             stored = claim.model_dump(mode="json")
             if zones:
@@ -176,14 +200,29 @@ def record(db: Session, claim: Claim, target, names: list[str], event: str, payl
                 stored["owner"] = owner
             row = ClaimRow(id=claim.claim_id, claim_json=json.dumps(stored), status=status)
         else:
+            request = pending_document_request(db, row)
+            if event == "documents_submitted":
+                if request is None or request.id != payload["request_id"]:
+                    raise bad("the document request has changed, reload and try again", 409)
+                stored = json.loads(row.claim_json)
+                for name in payload["files"]:
+                    dest = claim_dir(claim.claim_id) / name
+                    (target / name).replace(dest)
+                    undo_files.callback(dest.unlink, missing_ok=True)
+                stored["attachments"] = names
+                row.claim_json = json.dumps(stored)
+            elif request is not None:
+                status = "in_review"  # A diagnostic reprocess does not fulfill a document request.
             row.status, row.final_decision, row.final_amount = status, None, None
         db.add(row)
         db.flush()
         db.add(DecisionRun(claim_id=claim.claim_id, store_json=store.model_dump_json(),
                            decision_json=json.dumps(decision.to_output()), files_json=json.dumps(names)))
-        db.add(AuditRow(claim_id=claim.claim_id, at=utcnow(), actor="system", type=event,
+        actor = (owner or "system") if event == "documents_submitted" else "system"
+        db.add(AuditRow(claim_id=claim.claim_id, at=utcnow(), actor=actor, type=event,
                         payload_json=json.dumps(payload)))
         db.commit()
+        undo_files.pop_all()  # Files now belong to the committed claim.
 
 
 def _claim_id_taken(db: Session, claim_id: str) -> bool:
@@ -271,6 +310,8 @@ def _create(db: Session, claim_json: str, files: list[UploadFile], owner: str | 
 def reprocess(db: Session, claim_id: str, drop: str | None, llm_off: bool) -> None:
     """Re-run on the stored files ("break it" demo). Stored files are never deleted."""
     row = get_row(db, claim_id)
+    run_id = latest_run(db, claim_id).id
+    db.refresh(row)
     if row.status == "closed":
         raise bad("claim is closed", 409)
     claim = Claim.model_validate_json(row.claim_json)
@@ -293,4 +334,38 @@ def reprocess(db: Session, claim_id: str, drop: str | None, llm_off: bool) -> No
         (tmp_dir / "claim.json").write_text(json.dumps(payload), encoding="utf-8")
         record(db, claim, tmp_dir, names, "reprocessed",
                {k: v for k, v in {"drop": drop, "llm": "off" if llm_off else None}.items() if v},
-               llm_off, seeded_reprocess=seeded_reprocess)
+               llm_off, seeded_reprocess=seeded_reprocess, expected_run_id=run_id)
+
+
+def submit_documents(db: Session, claim_id: str, request_id: int, files: list[UploadFile], owner: str) -> None:
+    row = get_row(db, claim_id)
+    run_id = latest_run(db, claim_id).id
+    db.refresh(row)
+    request = pending_document_request(db, row)
+    if request is None or request.id != request_id:
+        raise bad("no matching open document request", 409)
+    claim = Claim.model_validate_json(row.claim_json)
+    if not files or len(claim.attachments) + len(files) > config.MAX_UPLOAD_FILES:
+        raise bad(f"provide at least one file, up to {config.MAX_UPLOAD_FILES} per claim")
+    uploads: dict[str, bytes] = {}
+    for f in files:
+        _read_upload(f, uploads)
+    new_names = {name.casefold() for name in uploads}
+    if len(new_names) != len(uploads) or new_names.intersection(name.casefold() for name in claim.attachments):
+        raise bad("use a different name for each new file", 409)
+    if any(not contents for contents in uploads.values()):
+        raise bad("uploaded files must not be empty")
+
+    source = claim_dir(claim_id)
+    with tempfile.TemporaryDirectory(prefix="vericlaim-documents-", dir=config.STORAGE_DIR) as tmp:
+        stage = Path(tmp)
+        names = [*claim.attachments, *uploads]
+        for name in claim.attachments:
+            if (source / name).is_file():
+                shutil.copyfile(source / name, stage / name)
+        for name, contents in uploads.items():
+            (stage / name).write_bytes(contents)
+        (stage / "claim.json").write_text(claim.model_copy(update={"attachments": names}).model_dump_json(),
+                                        encoding="utf-8")
+        record(db, claim, stage, names, "documents_submitted", {"request_id": request_id, "files": list(uploads)},
+               owner=owner, expected_run_id=run_id)

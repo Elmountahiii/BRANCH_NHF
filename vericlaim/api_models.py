@@ -11,7 +11,8 @@ Label = Literal["COVERED", "NOT_COVERED", "HUMAN_REVIEW"]
 Risk = Literal["low", "medium", "high", "unknown"]
 Status = Literal["processed", "in_review", "closed"]
 FinalDecision = Literal["covered", "not_covered"]
-EventType = Literal["processed", "reprocessed", "confirmed", "overridden", "documents_requested"]
+EventType = Literal["processed", "reprocessed", "confirmed", "overridden", "documents_requested", "documents_submitted"]
+DeliveryStatus = Literal["pending", "sent", "failed", "unavailable"]
 
 
 class Health(BaseModel):
@@ -56,6 +57,13 @@ class AuditEvent(BaseModel):
     payload: dict[str, Any]
 
 
+class DocumentRequest(BaseModel):
+    id: int
+    reason: str
+    delivery: DeliveryStatus | None = None
+    can_retry: bool = False
+
+
 class ClaimDetail(BaseModel):
     summary: ClaimSummary
     claim: Claim
@@ -65,6 +73,7 @@ class ClaimDetail(BaseModel):
     final_amount_eur: float | None
     attachments: list[Attachment]
     audit: list[AuditEvent]
+    document_request: DocumentRequest | None = None
 
 
 class ReviewAction(BaseModel):

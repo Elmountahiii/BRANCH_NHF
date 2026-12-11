@@ -17,6 +17,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 
 from vericlaim import config
+from vericlaim.ingestion.validate import needs_ocr
 from vericlaim.reasoning.sides import vehicle_sides
 from vericlaim.models import ErrorState, Evidence
 
@@ -108,15 +109,19 @@ def extract_fields(text: str) -> tuple[dict[str, object], set[str]]:
 
 # ---------- reading ----------
 
+class OCRUnavailable(RuntimeError):
+    """The OCR engine could not process a scanned page."""
+
 def _ocr(page) -> str:
     try:
         import pytesseract
         from PIL import Image
 
         png = page.get_pixmap(dpi=OCR_DPI).tobytes("png")
-        return pytesseract.image_to_string(Image.open(io.BytesIO(png)), lang=config.OCR_LANG)
-    except Exception:  # tesseract missing or failing -> page stays empty -> low_quality
-        return ""
+        with Image.open(io.BytesIO(png)) as image:
+            return pytesseract.image_to_string(image, lang=config.OCR_LANG, timeout=config.AGENT_TIMEOUT_S)
+    except (ImportError, OSError, RuntimeError) as exc:
+        raise OCRUnavailable from exc
 
 
 def read_text(path: Path) -> tuple[str, bool]:
@@ -129,7 +134,7 @@ def read_text(path: Path) -> tuple[str, bool]:
     with pymupdf.open(path) as doc:
         for page in doc:
             t = page.get_text()
-            if len(t.strip()) < config.OCR_MIN_PAGE_CHARS:
+            if needs_ocr(page, t):
                 o = _ocr(page)
                 if len(o.strip()) > len(t.strip()):
                     t, used_ocr = o, True
@@ -187,7 +192,9 @@ def run(path: Path | str) -> tuple[list[Evidence], list[ErrorState]]:
     p = Path(path)
     try:
         text, used_ocr = read_text(p)
-    except Exception:  # missing, corrupt or unreadable file
+    except OCRUnavailable:
+        return [], [ErrorState.extraction_failed]
+    except (OSError, RuntimeError, ValueError):  # missing, corrupt or unreadable file
         return [], [ErrorState.low_quality]
     if len(text.strip()) < config.OCR_MIN_PAGE_CHARS:
         return [], [ErrorState.low_quality]

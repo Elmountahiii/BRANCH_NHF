@@ -21,7 +21,7 @@ export function DocumentsForm({ reviewer, busy, onSubmit }: Props) {
       }}
     >
       <ReasonField value={reason} onChange={setReason} />
-      <p className="text-xs text-muted-foreground">Ce texte est envoyé tel quel à l'assuré par e-mail.</p>
+      <p className="text-xs text-muted-foreground">Ce texte sera visible dans le dossier de l'assuré et repris dans le courriel de demande.</p>
       <Button type="submit" className="w-full" disabled={!validReason(reason) || busy}>Envoyer la demande</Button>
     </form>
   )

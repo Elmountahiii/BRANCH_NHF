@@ -2,11 +2,15 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel
 
+from vericlaim import config
 from vericlaim.models import Claim, ErrorState, Policy
+
+if TYPE_CHECKING:
+    from pymupdf import Page
 
 ALLOWED_EXTENSIONS = {".json", ".pdf", ".txt", ".png", ".jpg", ".jpeg", ".svg"}
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".svg"}
@@ -34,22 +38,32 @@ def issue(code: str, state: ErrorState, message: str, field: str | None = None,
                            path=str(path) if path is not None else None)
 
 
-def _pdf_text(path: Path) -> str:
-    raw = path.read_bytes()
-    if not raw.startswith(b"%PDF"):
-        return ""
-    try:  # pymupdf arrives with A3; fall back to raw bytes until then
-        import pymupdf
-
-        with pymupdf.open(path) as doc:
-            return doc[0].get_text() if doc.page_count else ""
-    except Exception:
-        return raw[:_SNIFF_BYTES].decode("latin-1", errors="ignore")
+def needs_ocr(page: Page, text: str) -> bool:
+    """A page with little text and an embedded image is a scan candidate."""
+    return len(text.strip()) < config.OCR_MIN_PAGE_CHARS and bool(page.get_image_info())
 
 
 def _looks_like_estimate(text: str) -> bool:
     t = text.lower()
     return any(m in t for m in _DOC_MARKERS) and any(m in t for m in _AMOUNT_MARKERS)
+
+
+def _pdf_candidate(path: Path) -> bool:
+    import pymupdf
+
+    try:
+        with pymupdf.open(path) as doc:
+            if not doc.is_pdf:
+                return False
+            text = []
+            for page in doc:
+                layer = page.get_text()
+                if needs_ocr(page, layer):
+                    return True  # The document agent checks the OCR text before accepting any fields.
+                text.append(layer)
+            return _looks_like_estimate("\n".join(text))
+    except (OSError, RuntimeError, ValueError):  # unreadable, corrupt or encrypted document
+        return False
 
 
 def classify_attachment(path: Path | str) -> AttachmentKind:
@@ -59,12 +73,11 @@ def classify_attachment(path: Path | str) -> AttachmentKind:
         return "image"
     if ext not in DOCUMENT_EXTENSIONS:
         return "unknown"
+    if ext == ".pdf":
+        return "estimate" if _pdf_candidate(p) else "unknown"
     try:
-        if ext == ".txt":
-            with p.open("rb") as fh:
-                text = fh.read(_SNIFF_BYTES).decode("utf-8", errors="ignore")
-        else:
-            text = _pdf_text(p)
+        with p.open("rb") as fh:
+            text = fh.read(_SNIFF_BYTES).decode("utf-8", errors="ignore")
     except OSError:
         return "unknown"
     return "estimate" if _looks_like_estimate(text) else "unknown"

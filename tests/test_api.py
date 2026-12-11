@@ -1,12 +1,14 @@
 import json
 import os
+import shutil
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 
+import pymupdf
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session, SQLModel, select
 
 from api.auth import set_password
 from api.main import app
@@ -53,6 +55,10 @@ def test_seed_is_idempotent_and_detail_is_complete():
     assert routes["CLM-SYN-003"] == "fraud_review" and routes["CLM-SYN-004"] == "automatic"
     d = client.get("/api/claims/CLM-SYN-001").json()
     assert d["store"]["evidences"] and d["decision"]["letter_draft"] and len(d["attachments"]) == 2
+    policy = next(e for e in d["store"]["evidences"] if e["evidence_id"] == "ev-policy-coverage")
+    assert policy["attributes"]["clause_retrieval"] == {
+        "retrieved_clause_ids": ["C-01", "C-05"], "applied_clause_ids": ["C-01", "C-05"],
+    }
     assert client.get(d["attachments"][0]["url"]).headers["content-security-policy"] == "sandbox"
     assert [e["type"] for e in d["audit"]] == ["processed"]
 
@@ -63,6 +69,68 @@ def test_upload_then_list_and_filter():
     assert _post(CLAIM).status_code == 409
     assert _post({**CLAIM, "claim_id": "clm-api-001"}).status_code == 409
     assert [s["claim_id"] for s in client.get("/api/claims?q=api").json()] == ["CLM-API-001"]
+
+
+def _post_scanned_pdf():
+    scanned = config.ROOT / "tests" / "fixtures" / "docs" / "repair-estimate-scanned.pdf"
+    with pymupdf.open(scanned) as raster, pymupdf.open() as document:
+        document.new_page().insert_text((55, 80), "Courrier du garage. Le devis se trouve à la page suivante.")
+        document.insert_pdf(raster)
+        data = document.tobytes()
+    response = client.post("/api/claims", data={"claim": json.dumps(CLAIM)}, files=[
+        ("files", ("scan.pdf", data)),
+        ("files", ("damage-left-side.svg", (SAMPLE / "damage-left-side.svg").read_bytes())),
+    ])
+    assert response.status_code == 200
+    return client.get(f"/api/claims/{CLAIM['claim_id']}").json()
+
+
+@pytest.mark.skipif(not shutil.which("tesseract"), reason="tesseract not installed")
+def test_upload_ocr_reads_estimate_after_native_cover_page():
+    detail = _post_scanned_pdf()
+    evidence = {e["evidence_id"]: e for e in detail["store"]["evidences"]}
+    assert detail["decision"]["missing_evidence"] == []
+    for key, (field, value) in {
+        "amount": ("amount_eur", 1850), "date": ("estimate_date", "2026-11-18"), "zone": ("zone", "avant gauche"),
+    }.items():
+        extracted = evidence[f"ev-pdf-estimate-{key}"]
+        assert extracted["attributes"][field] == value
+        assert extracted["source_ref"].startswith("scan.pdf#")
+        assert extracted["confidence"] == config.OCR_CONFIDENCE
+
+
+def test_upload_ocr_engine_failure_is_distinct(monkeypatch):
+    def unavailable(*_args, **_kwargs):
+        raise OSError("OCR unavailable")
+    monkeypatch.setattr("pytesseract.image_to_string", unavailable)
+    decision = _post_scanned_pdf()["decision"]
+    assert decision["missing_evidence"] == ["repair_estimate"]
+    assert decision["route"] == "human_review"
+    assert "extraction_failed" in decision["error_states"]
+    assert "low_quality" not in decision["error_states"]
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_conflicting_estimate_uploads_keep_both_sources(reverse):
+    estimate = (SAMPLE / "repair-estimate.txt").read_bytes()
+    estimates = [("estimate-a.txt", estimate), ("estimate-b.txt", estimate.replace(b"1850 EUR", b"9000 EUR"))]
+    if reverse:
+        estimates.reverse()
+    files = [("files", item) for item in estimates]
+    files.append(("files", ("damage-left-side.svg", (SAMPLE / "damage-left-side.svg").read_bytes())))
+    response = client.post("/api/claims", data={"claim": json.dumps(CLAIM)}, files=files)
+    assert response.status_code == 200
+    detail = client.get(f"/api/claims/{CLAIM['claim_id']}").json()
+    decision = detail["decision"]
+    assert (decision["coverage_decision"], decision["route"]) == ("undetermined", "human_review")
+    assert decision["eligible_amount_eur"] is None and decision["missing_evidence"] == []
+    assert "ev-pdf-estimate-amount" in decision["citations"]
+    assert "valeurs différentes" in decision["explanation"]
+    amount = next(e for e in detail["store"]["evidences"] if e["evidence_id"] == "ev-pdf-estimate-amount")
+    assert "amount_eur" not in amount["attributes"]
+    assert [(item["source_ref"], item["attributes"]["amount_eur"]) for item in amount["attributes"]["estimate_observations"]] == [
+        ("estimate-a.txt#Montant total TTC", 1850), ("estimate-b.txt#Montant total TTC", 9000),
+    ]
 
 
 def test_seed_preserves_existing_claim_with_case_variant_id():
@@ -314,3 +382,75 @@ def test_register_then_see_only_own_claims_and_receive_claim_notifications(monke
             eligible_amount_eur=900)
     assert sent[-1][0] == "driver@example.test" and "900.00 EUR" in sent[-1][2]
     assert not any("fraud" in body.lower() for _, _, body in sent)
+
+
+def test_requested_documents_stay_on_same_claim_and_notice_can_retry(monkeypatch):
+    monkeypatch.setattr(config, "AUTH_REQUIRED", True)
+    monkeypatch.setattr(config, "SMTP_HOST", "smtp.test")
+    notices = iter([False, True])
+    monkeypatch.setattr("vericlaim.mailer.send", lambda _to, subject, _body: (
+        next(notices, True) if "pièces demandées" in subject else True
+    ))
+    owner = "owner@example.test"
+    _account("reviewer", "reviewer")
+    _account(owner, "client", email=owner)
+    _account("other@example.test", "client", email="other@example.test")
+    cid = CLAIM["claim_id"]
+    claim_path = f"/api/claims/{cid}"
+    estimate = (SAMPLE / "repair-estimate.txt").read_bytes()
+
+    def submit(request_id, filename="repair-estimate.txt"):
+        return client.post(f"{claim_path}/documents", data={"request_id": request_id},
+                           files=[("files", (filename, estimate))])
+
+    _login(owner)
+    assert _post(CLAIM, ["damage-left-side.svg"]).status_code == 200
+    assert submit(1).status_code == 409
+    _login("reviewer")
+    original = client.get(claim_path).json()
+    assert original["decision"]["missing_evidence"] == ["repair_estimate"]
+    reason = "Merci de déposer le devis de réparation."
+    request = _review(cid, action="request_documents", reason=reason).json()
+    request_id = request["id"]
+    assert client.get(claim_path).json()["document_request"] == {
+        "id": request_id, "reason": reason, "delivery": "failed", "can_retry": True,
+    }
+    assert submit(request_id).status_code == 403
+    retry = f"{claim_path}/documents/{request_id}/retry-notice"
+    assert client.post(retry).status_code == 200
+    assert client.get(claim_path).json()["document_request"]["delivery"] == "sent"
+    assert client.post(retry).status_code == 409
+
+    _login("other@example.test")
+    assert submit(request_id).status_code == 404
+    _login(owner)
+    assert client.get(claim_path).json()["document_request"] == {
+        "id": request_id, "reason": reason, "delivery": None, "can_retry": False,
+    }
+    assert submit(request_id, "DAMAGE-LEFT-SIDE.SVG").status_code == 409
+    result = submit(request_id)
+    assert result.status_code == 200, result.text
+    assert result.json()["document_request"] is None
+    assert submit(request_id).status_code == 409
+    assert client.get("/api/claims").json()[0]["claim_id"] == cid
+    assert client.get(f"/api/files/{cid}/repair-estimate.txt").content == estimate
+
+    _login("reviewer")
+    detail = client.get(claim_path).json()
+    assert detail["decision"]["missing_evidence"] == []
+    assert detail["audit"][-1]["type"] == "documents_submitted"
+    assert detail["audit"][-1]["actor"] == owner
+    assert detail["audit"][-1]["payload"] == {"request_id": request_id, "files": ["repair-estimate.txt"]}
+    assert detail["claim"]["attachments"] == ["damage-left-side.svg", "repair-estimate.txt"]
+    with Session(db.get_engine()) as session:
+        runs = session.exec(select(db.DecisionRun).where(db.DecisionRun.claim_id == cid).order_by(db.DecisionRun.id)).all()
+        assert len(runs) == 2
+        assert json.loads(runs[0].decision_json) == original["decision"]
+        assert json.loads(runs[0].files_json) == ["damage-left-side.svg"]
+    replay = client.post(f"{claim_path}/reprocess").json()
+    assert replay["decision"]["missing_evidence"] == []
+
+    pending = _review(cid, action="request_documents", reason=reason).json()
+    assert _review(cid, action="override", final_decision="not_covered", reason="Décision du gestionnaire.").status_code == 200
+    _login(owner)
+    assert submit(pending["id"], "autre-devis.txt").status_code == 409
